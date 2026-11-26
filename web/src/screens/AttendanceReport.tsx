@@ -49,6 +49,17 @@ export function AttendanceReport({ conn }: { conn: { syncing: boolean; sync: (ma
   }
   if (schools.length === 0) return <div className="card">{t('noSchools')}</div>;
   const chip = (text: string, num: number, cls: string) => <div><div className={`text-2xl font-bold ${cls}`}>{num}</div><div className="text-xs">{text}</div></div>;
+  const statusText = (r: Row) => (r.status === 'present' ? t('present') : r.status === 'absent' ? t('absent') : t('notMarked'));
+  const statusCls = (r: Row) => (r.status === 'present' ? 'text-brand font-semibold' : r.status === 'absent' ? 'text-warn font-semibold' : 'text-[#4b5b53]');
+  const timeText = (r: Row) => (r.at ? r.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—');
+  const photo = (r: Row) => r.status === 'present' && r.at ? (
+    <div className="flex items-center gap-2">
+      {r.thumb ? <img src={r.thumb} alt={r.name} width={44} height={44} className="rounded-lg object-cover w-11 h-11 border border-line" /> : <div className="w-11 h-11 rounded-lg bg-page border border-line flex items-center justify-center" aria-hidden>📷</div>}
+      {r.lat !== undefined && r.lon !== undefined
+        ? <a className="text-xs underline text-brand whitespace-nowrap" href={`https://www.google.com/maps?q=${r.lat},${r.lon}`} target="_blank" rel="noreferrer">📍 {t('viewMap')}</a>
+        : <span className="text-xs text-[#4b5b53]">{t('noLoc')}</span>}
+    </div>
+  ) : null;
   return (
     <div className="card">
       <div className="flex items-center justify-between gap-2">
@@ -61,7 +72,29 @@ export function AttendanceReport({ conn }: { conn: { syncing: boolean; sync: (ma
       <div className="grid grid-cols-4 text-center rounded-xl bg-page py-2">
         {chip(t('present'), presentN, 'text-brand')}{chip(t('lateN'), lateN, 'text-warn')}{chip(t('absent'), absentN, 'text-warn')}{chip(t('notMarked'), noneN, '')}
       </div>
-      <div className="overflow-x-auto -mx-2">
+      {/* Phone: one compact card per teacher, nothing to scroll sideways. */}
+      <div className="sm:hidden flex flex-col">
+        {list.map((r) => (
+          <div key={r.id} className="border-b border-line py-2 flex items-start gap-3">
+            {r.status === 'present' && r.at
+              ? (r.thumb ? <img src={r.thumb} alt={r.name} width={48} height={48} className="rounded-lg object-cover w-12 h-12 border border-line shrink-0" /> : <div className="w-12 h-12 rounded-lg bg-page border border-line flex items-center justify-center shrink-0" aria-hidden>📷</div>)
+              : <div className="w-12 h-12 rounded-lg bg-page border border-line flex items-center justify-center shrink-0 text-[#4b5b53]" aria-hidden>—</div>}
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-sm">{r.name}</div>
+              {r.designation && <div className="text-xs text-[#4b5b53]">{r.designation}</div>}
+              <div className={`text-sm mt-0.5 ${r.late ? 'text-warn font-semibold' : ''}`}>{r.remark || ''}</div>
+              {r.status === 'present' && r.at && (r.lat !== undefined && r.lon !== undefined
+                ? <a className="text-xs underline text-brand" href={`https://www.google.com/maps?q=${r.lat},${r.lon}`} target="_blank" rel="noreferrer">📍 {t('viewMap')}</a>
+                : <span className="text-xs text-[#4b5b53]">{t('noLoc')}</span>)}
+            </div>
+            <div className="text-end shrink-0">
+              <div className={`text-sm ${statusCls(r)}`}>{statusText(r)}</div>
+              <div className="text-xs text-[#4b5b53]">{timeText(r)}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="hidden sm:block overflow-x-auto -mx-2">
         <table className="w-full text-sm min-w-[600px]">
           <thead><tr className="text-start text-xs text-[#4b5b53] border-b border-line">
             {(['colTeacher', 'colStatus', 'colTime', 'colRemarks', 'colPhoto'] as Key[]).map((k) => <th key={k} className="text-start font-semibold px-2 py-2">{t(k)}</th>)}
@@ -70,19 +103,10 @@ export function AttendanceReport({ conn }: { conn: { syncing: boolean; sync: (ma
             {list.map((r) => (
               <tr key={r.id} className="border-b border-line align-middle">
                 <td className="px-2 py-2"><div className="font-semibold">{r.name}</div>{r.designation && <div className="text-xs text-[#4b5b53]">{r.designation}</div>}</td>
-                <td className="px-2 py-2"><span className={r.status === 'present' ? 'text-brand font-semibold' : r.status === 'absent' ? 'text-warn font-semibold' : 'text-[#4b5b53]'}>{r.status === 'present' ? t('present') : r.status === 'absent' ? t('absent') : t('notMarked')}</span></td>
-                <td className="px-2 py-2 whitespace-nowrap">{r.at ? r.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
+                <td className="px-2 py-2"><span className={statusCls(r)}>{statusText(r)}</span></td>
+                <td className="px-2 py-2 whitespace-nowrap">{timeText(r)}</td>
                 <td className={`px-2 py-2 whitespace-nowrap ${r.late ? 'text-warn font-semibold' : ''}`}>{r.remark || '—'}</td>
-                <td className="px-2 py-2">
-                  {r.status === 'present' && r.at ? (
-                    <div className="flex items-center gap-2">
-                      {r.thumb ? <img src={r.thumb} alt={r.name} width={44} height={44} className="rounded-lg object-cover w-11 h-11 border border-line" /> : <div className="w-11 h-11 rounded-lg bg-page border border-line flex items-center justify-center" aria-hidden>📷</div>}
-                      {r.lat !== undefined && r.lon !== undefined
-                        ? <a className="text-xs underline text-brand whitespace-nowrap" href={`https://www.google.com/maps?q=${r.lat},${r.lon}`} target="_blank" rel="noreferrer">📍 {t('viewMap')}</a>
-                        : <span className="text-xs text-[#4b5b53]">{t('noLoc')}</span>}
-                    </div>
-                  ) : '—'}
-                </td>
+                <td className="px-2 py-2">{photo(r) ?? '—'}</td>
               </tr>
             ))}
           </tbody>

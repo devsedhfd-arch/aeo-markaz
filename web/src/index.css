@@ -1,0 +1,10 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+html { background: #F4F6F3; color: #14221C; }
+body { font-family: system-ui, 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', sans-serif; }
+[dir='rtl'] body { line-height: 1.9; }
+@layer components {
+  .card { @apply bg-white border border-line rounded-2xl p-4 flex flex-col gap-3; }
+  .field { @apply border border-[#9AA9A1] rounded-xl px-3 min-h-[46px] text-base bg-white; }
+  .btn { @apply bg-brand text-white font-semibold rounded-xl px-4 min-h-[46px] text-base; }
+  .btn-ghost { @apply bg-white text-brand border border-brand rounded-xl px-4 min-h-[46px] text-base font-semibold; }
+}

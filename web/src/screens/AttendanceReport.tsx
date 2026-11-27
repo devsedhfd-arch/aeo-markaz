@@ -62,11 +62,11 @@ export function AttendanceReport({ conn }: { conn: { syncing: boolean; sync: (ma
   ) : null;
   return (
     <div className="card">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         {schools.length > 1
-          ? <select aria-label={t('schools')} className="field flex-1" value={emis} onChange={(e) => setEmis(e.target.value)}>{schools.map((s) => <option key={s.emis} value={s.emis}>{s.name}</option>)}</select>
+          ? <select aria-label={t('schools')} className="field w-full min-w-0 sm:flex-1" value={emis} onChange={(e) => setEmis(e.target.value)}>{schools.map((s) => <option key={s.emis} value={s.emis}>{s.name}</option>)}</select>
           : <b>{schools[0].name}</b>}
-        <input aria-label={t('date')} type="date" className="field" value={day} max={localDay()} onChange={(e) => setDay(e.target.value)} />
+        <input aria-label={t('date')} type="date" className="field w-full min-w-0 sm:w-auto" value={day} max={localDay()} onChange={(e) => setDay(e.target.value)} />
       </div>
       <button className="btn-ghost w-full mt-2 disabled:opacity-60" disabled={conn.syncing} onClick={() => void conn.sync(true)}>{conn.syncing ? '⏳ ' + t('syncing') : '🔄 ' + t('syncNow')}</button>
       <div className="grid grid-cols-4 text-center rounded-xl bg-page py-2">

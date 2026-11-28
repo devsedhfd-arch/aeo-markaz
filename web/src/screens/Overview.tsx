@@ -17,7 +17,8 @@ export function Overview() {
       {schools.map((r) => {
         const d = r.data as SchoolData; const emis = r.key.split('|')[0];
         const pr = rows.find((x) => x.table === 'StaffPresence' && x.key === `${emis}|${today}`)?.data as PresenceData | undefined;
-        const students = d.enrolment.reduce((a, c) => a + c.total, 0);
+        const cur = rows.find((x) => x.table === 'Enrolment' && x.key === `${emis}|current` && !x.deleted)?.data as { classes?: { boys: number; girls: number }[] } | undefined;
+        const students = cur?.classes ? cur.classes.reduce((a, c) => a + c.boys + c.girls, 0) : d.enrolment.reduce((a, c) => a + c.total, 0);
         const sanc = d.teachingPosts.reduce((a, p) => a + p.sanctioned, 0), fill = d.teachingPosts.reduce((a, p) => a + p.filledMale + p.filledFemale, 0);
         return (
           <div key={r.id} className="card">

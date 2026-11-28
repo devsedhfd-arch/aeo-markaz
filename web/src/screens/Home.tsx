@@ -5,12 +5,12 @@ import { useLiveQuery } from '../live';
 import { Key, useT } from '../i18n';
 import { Conn, localDay } from '../conn';
 
-export type Page = 'home' | 'overview' | 'presence' | 'checkin' | 'scan' | 'enrol' | 'import' | 'settings';
+export type Page = 'home' | 'overview' | 'presence' | 'checkin' | 'scan' | 'enrol' | 'import' | 'settings' | 'studentAtt' | 'staff' | 'staffReq' | 'monthly';
 
-interface Mod { k: Key; icon: string; page?: Page }
+interface Mod { k: Key; icon: string; page?: Page; only?: 'head' | 'aeo' }
 /** The school head's app comes first. A module with a page is live; the others show as Soon, to the head only, until they are built. The AEO sees live modules only. */
 const GROUPS: { title: Key; aeoOnly?: boolean; items: Mod[] }[] = [
-  { title: 'gAttendance', items: [{ k: 'presence', icon: '📋', page: 'presence' }, { k: 'overview', icon: '🏫', page: 'overview' }, { k: 'studentAtt', icon: '🧒' }] },
+  { title: 'gAttendance', items: [{ k: 'presence', icon: '📋', page: 'presence' }, { k: 'overview', icon: '🏫', page: 'overview' }, { k: 'studentAtt', icon: '🧒', page: 'studentAtt' as Page }, { k: 'monthlyTile', icon: '🗓️', page: 'monthly' }, { k: 'teachersTile', icon: '👩‍🏫', page: 'staff', only: 'head' }, { k: 'staffReqTile', icon: '📬', page: 'staffReq', only: 'aeo' }] },
   { title: 'gSchool', items: [{ k: 'timetable', icon: '🗓️' }, { k: 'diary', icon: '📓' }, { k: 'exams', icon: '📝' }, { k: 'studentReports', icon: '🎓' }] },
   { title: 'gMoney', items: [{ k: 'finance', icon: '💰' }, { k: 'bills', icon: '💡' }] },
   { title: 'gTalk', items: [{ k: 'whatsapp', icon: '💬' }, { k: 'parents', icon: '👪' }, { k: 'teacherPortal', icon: '👩‍🏫' }] },
@@ -28,6 +28,7 @@ export function Home({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
   useEffect(() => { if (isAeo) call<{ totp?: boolean }>(conn.url, { action: 'ping' }, 15000).then((p) => setTotpOn(!!p.totp)).catch(() => undefined); }, [isAeo, conn.url]);
 
   const today = localDay();
+  const pendingReq = rows.filter((r) => r.table === 'StaffRequests' && !r.deleted && (r.data as { status?: string }).status === 'pending').length;
   const staff = (e: string) => rows.filter((r) => r.table === 'Staff' && r.key.startsWith(e + '|') && !r.deleted).length;
   const here = (e: string) => new Set(rows.filter((r) => r.table === 'CheckIns' && !r.deleted && r.key.startsWith(`${e}|${today}|`)).map((r) => r.key)).size;
   const school = s?.emis ? (rows.find((r) => r.table === 'Schools' && r.key.startsWith(s.emis + '|'))?.data as { basic: { name: string } } | undefined)?.basic.name : undefined;
@@ -49,13 +50,14 @@ export function Home({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
         <span className="text-xl font-bold">{isAeo ? t('enrolFaces') : t('faceScan')}</span>
         <span className="text-sm opacity-90">{isAeo ? t('enrolHint') : `${t('today')}: ${line} ${t('here')}`}</span>
       </button>
-      {GROUPS.filter((g) => !g.aeoOnly || isAeo).map((g) => ({ ...g, items: g.items.filter((m) => m.page || !isAeo) })).filter((g) => g.items.length).map((g) => (
+      {GROUPS.filter((g) => !g.aeoOnly || isAeo).map((g) => ({ ...g, items: g.items.filter((m) => (m.page || !isAeo) && (!m.only || m.only === (isAeo ? 'aeo' : 'head'))) })).filter((g) => g.items.length).map((g) => (
         <section key={g.title} className="flex flex-col gap-2">
           <h3 className="text-sm font-bold text-[#4b5b53] mt-1">{t(g.title)}</h3>
           <div className="grid grid-cols-2 gap-3">
             {g.items.map((m) => m.page ? (
-              <button key={m.k} className="card !items-start !gap-1 min-h-[88px] text-start" onClick={() => go(m.page!)}>
+              <button key={m.k} className="card !items-start !gap-1 min-h-[88px] text-start relative" onClick={() => go(m.page!)}>
                 <span className="text-2xl" aria-hidden>{m.icon}</span><span className="font-semibold">{t(isAeo && m.k === 'presence' ? 'attReport' : m.k)}</span>
+                {m.k === 'staffReqTile' && pendingReq > 0 && <span className="absolute top-2 end-2 min-w-[22px] text-center text-xs rounded-full bg-warn text-white px-1.5">{pendingReq}</span>}
               </button>
             ) : (
               <button key={m.k} aria-disabled="true" className="card !items-start !gap-1 min-h-[88px] text-start opacity-60 !border-dashed relative"

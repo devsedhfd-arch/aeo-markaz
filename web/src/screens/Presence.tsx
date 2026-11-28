@@ -45,11 +45,11 @@ export function PresenceScreen({ conn }: { conn: Conn }) {
   if (schools.length === 0) return <div className="card">{t('noSchools')}</div>;
   return (
     <div className="card">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         {schools.length > 1
-          ? <select aria-label={t('schools')} className="field flex-1" value={emis} onChange={(e) => setEmis(e.target.value)}>{schools.map((s) => <option key={s.emis} value={s.emis}>{s.name}</option>)}</select>
+          ? <select aria-label={t('schools')} className="field w-full min-w-0 sm:flex-1" value={emis} onChange={(e) => setEmis(e.target.value)}>{schools.map((s) => <option key={s.emis} value={s.emis}>{s.name}</option>)}</select>
           : <b>{schools[0].name}</b>}
-        <input aria-label={t('date')} type="date" className="field" value={day} max={localDay()} onChange={(e) => setDay(e.target.value)} />
+        <input aria-label={t('date')} type="date" className="field w-full min-w-0 sm:w-auto" value={day} max={localDay()} onChange={(e) => setDay(e.target.value)} />
       </div>
       <div className="grid grid-cols-3 text-center rounded-xl bg-page py-2">
         <div><div className="text-2xl font-bold text-brand">{presentN}</div><div className="text-xs">{t('present')}</div></div>

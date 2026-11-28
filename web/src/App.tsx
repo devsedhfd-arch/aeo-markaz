@@ -12,8 +12,11 @@ import { LoginPage } from './screens/Account';
 import { Settings } from './screens/Settings';
 import { FaceScan } from './screens/FaceScan';
 import { FaceEnrol } from './screens/FaceEnrol';
+import { StudentAttendance } from './screens/StudentAttendance';
+import { StaffInbox, StaffManage } from './screens/StaffRequests';
+import { MonthlySummary } from './screens/MonthlySummary';
 
-const TITLES = { overview: 'overview', presence: 'presence', checkin: 'checkin', scan: 'faceScan', enrol: 'enrolFaces', import: 'import', settings: 'settings' } as const;
+const TITLES = { overview: 'overview', presence: 'presence', checkin: 'checkin', scan: 'faceScan', enrol: 'enrolFaces', import: 'import', settings: 'settings', studentAtt: 'studentAtt', staff: 'teachersTile', staffReq: 'staffReqTile', monthly: 'monthlyTile' } as const;
 
 export function App() {
   const { t, lang } = useT();
@@ -57,6 +60,10 @@ export function App() {
             {page === 'home' && <Home conn={conn} go={go} />}
             {page === 'overview' && <Overview />}
             {page === 'presence' && (isAeo ? <AttendanceReport conn={conn} /> : <PresenceScreen conn={conn} />)}
+            {page === 'studentAtt' && <StudentAttendance conn={conn} />}
+            {page === 'monthly' && <MonthlySummary conn={conn} />}
+            {page === 'staff' && !isAeo && <StaffManage conn={conn} />}
+            {page === 'staffReq' && isAeo && <StaffInbox conn={conn} go={go} />}
             {page === 'checkin' && <CheckinScreen conn={conn} />}
             {page === 'scan' && !isAeo && <FaceScan conn={conn} go={go} />}
             {page === 'enrol' && isAeo && <FaceEnrol conn={conn} />}

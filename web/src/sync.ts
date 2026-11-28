@@ -18,6 +18,14 @@ export async function queueRecord(emis: string, table: string, key: string, data
     op: { opId: crypto.randomUUID(), table, key: fullKey, op: 'upsert', data, updatedAt } });
 }
 
+export async function queueDelete(emis: string, table: string, key: string) {
+  const updatedAt = Date.now();
+  const fullKey = `${emis}|${key}`;
+  await db.records.put({ id: `${table}/${fullKey}`, table, key: fullKey, data: null, updatedAt, deleted: true });
+  await db.outbox.add({ kind: 'op', createdAt: updatedAt, tries: 0,
+    op: { opId: crypto.randomUUID(), table, key: fullKey, op: 'delete', updatedAt } });
+}
+
 export async function queuePhoto(emis: string, blob: Blob, extra: { purpose?: string; deviceId?: string } = {}): Promise<string> {
   const data = await blobToBase64(blob);
   const photoId = 'p' + crypto.randomUUID().replace(/-/g, '').slice(0, 24);

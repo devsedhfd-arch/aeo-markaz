@@ -42,3 +42,16 @@ export function deviceId(): string {
   }
   return id;
 }
+
+/** Keeps a copy of the device id in IndexedDB and asks the browser not to evict site data, so a phone is not registered twice by accident. */
+export async function protectDeviceId(): Promise<void> {
+  try {
+    const { db } = await import('./db');
+    const have = localStorage.getItem('deviceId') ?? '';
+    const saved = (await db.meta.get('deviceId'))?.v as string | undefined;
+    if (!/^[a-f0-9]{32}$/.test(have) && saved && /^[a-f0-9]{32}$/.test(saved)) localStorage.setItem('deviceId', saved);
+    await db.meta.put({ k: 'deviceId', v: deviceId() });
+    await navigator.storage?.persist?.();
+  } catch { /* best effort */ }
+}
+export const shortId = () => deviceId().slice(-4).toUpperCase();

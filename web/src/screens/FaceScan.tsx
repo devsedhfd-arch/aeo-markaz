@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { deviceId, sessionOf } from '../api';
-import { db, getMeta } from '../db';
+import { call, deviceId, sessionOf, shortId } from '../api';
+import { db, getMeta, setMeta } from '../db';
 import { useLiveQuery } from '../live';
 import { Key, useT } from '../i18n';
 import { Conn, localDay } from '../conn';
@@ -38,6 +38,12 @@ export function FaceScan({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
   const ready = approved === true && templates.length > 0;
 
   useEffect(() => { void getMeta<string>('devStatus:' + id, 'none').then((v) => setApproved(v === 'approved')); }, [id]);
+  // If the AEO approved this phone after the last visit, find out now instead of sending the head to another screen.
+  useEffect(() => {
+    if (approved !== false || !conn.online) return;
+    call<{ status: string }>(conn.url, { action: 'device.status', token: conn.token, deviceId: id }, 20000)
+      .then((r) => { void setMeta('devStatus:' + id, r.status); if (r.status === 'approved') setApproved(true); }).catch(() => undefined);
+  }, [approved, conn.online]); // eslint-disable-line
   useEffect(() => {
     if (!ready) return;
     let on = true;
@@ -109,7 +115,7 @@ export function FaceScan({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
 
   const total = staff.length, here = staff.filter((s) => done[s.id]).length;
   const gate = (text: Key) => (
-    <div className="card"><b>{t(text)}</b><button className="btn" onClick={() => go('checkin')}>{t('markByPhoto')}</button></div>
+    <div className="card"><b>{t(text)}</b><div className="text-xs text-[#4b5b53]">{t('phoneCode')}: {shortId()}</div><button className="btn" onClick={() => go('checkin')}>{t('markByPhoto')}</button></div>
   );
   if (approved === null) return null;
   if (!approved) return gate('phoneNotApproved');

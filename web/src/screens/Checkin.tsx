@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { call, deviceId, sessionOf } from '../api';
+import { call, deviceId, sessionOf, shortId } from '../api';
 import { db, getMeta, setMeta } from '../db';
 import { useLiveQuery } from '../live';
 import { compressImage } from '../sync';
@@ -69,7 +69,7 @@ function HeadCheckin({ conn, emis }: { conn: Conn; emis: string }) {
     if (!conn.online) return setErr(t('regOnline'));
     setBusy(true); setErr('');
     try {
-      const label = (/\(([^)]*)\)/.exec(navigator.userAgent)?.[1] ?? 'Phone').slice(0, 50);
+      const label = ((/\(([^)]*)\)/.exec(navigator.userAgent)?.[1] ?? 'Phone').slice(0, 44) + ' #' + shortId());
       const r = register ? await call<{ status: DevStatus }>(conn.url, { action: 'device.register', token: conn.token, deviceId: id, label })
         : await call<{ status: DevStatus }>(conn.url, { action: 'device.status', token: conn.token, deviceId: id });
       setSt(r.status);
@@ -106,8 +106,8 @@ function HeadCheckin({ conn, emis }: { conn: Conn; emis: string }) {
   }
   return (
     <div className="card">
-      <label className="flex items-center justify-between gap-3">{t('lateAfter')}
-        <input type="time" className="field" value={lateAfter} onChange={(e) => { setLateAfter(e.target.value); localStorage.setItem('lateAfter', e.target.value); }} />
+      <label className="flex items-center justify-between gap-3 min-w-0">{t('lateAfter')}
+        <input type="time" className="field min-w-0 w-36 shrink" value={lateAfter} onChange={(e) => { setLateAfter(e.target.value); localStorage.setItem('lateAfter', e.target.value); }} />
       </label>
       <input ref={file} type="file" accept="image/*" capture="user" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ''; }} />
       {err && <div role="alert" className="text-warn text-sm">{err}</div>}

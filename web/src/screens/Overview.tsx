@@ -1,16 +1,18 @@
 import { db } from '../db';
 import { useLiveQuery } from '../live';
+import { sessionOf } from '../api';
 import { useT } from '../i18n';
 import { localDay } from '../conn';
 
 interface SchoolData { basic: Record<string, string>; enrolment: { total: number }[]; teachingPosts: { sanctioned: number; filledMale: number; filledFemale: number }[] }
 interface PresenceData { working: number; present: number; absent?: { name: string; reason: string }[] }
 
-export function Overview() {
+export function Overview({ conn }: { conn: { token: string } }) {
   const { t } = useT();
   const rows = useLiveQuery(() => db.records.toArray(), []);
   const today = localDay();
-  const schools = rows.filter((r) => r.table === 'Schools' && !r.deleted);
+  const mine = sessionOf(conn.token)?.emis;
+  const schools = rows.filter((r) => r.table === 'Schools' && !r.deleted && (!mine || r.key.startsWith(mine + '|')));
   if (schools.length === 0) return <div className="card">{t('noSchools')}</div>;
   return (
     <div className="flex flex-col gap-3">

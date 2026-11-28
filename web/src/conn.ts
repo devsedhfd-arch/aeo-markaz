@@ -3,7 +3,7 @@ import { getMeta, setMeta, db } from './db';
 import { syncNow } from './sync';
 import { useLiveQuery } from './live';
 import { friendly } from './messages';
-import { DEFAULT_URL } from './api';
+import { DEFAULT_URL, sessionOf } from './api';
 import { useT } from './i18n';
 
 export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -68,7 +68,15 @@ export function useConn() {
     return () => { stop = true; clearTimeout(timer); document.removeEventListener('visibilitychange', onVis); removeEventListener('online', onOnline); };
   }, [url, token]);
 
-  const saveAuth = async (u: string, tk: string) => { await setMeta('url', u); await setMeta('token', tk); setUrl(u); setToken(tk); };
+  // One phone, one person at a time: when someone else signs in, the previous person's school data is removed from this phone.
+  const who = (tk: string) => { const x = tk ? sessionOf(tk) : null; return x ? `${x.role}:${x.emis ?? ''}` : ''; };
+  const wipe = async () => { await db.records.clear(); await db.outbox.clear(); await setMeta('cursors', {}); };
+  const saveAuth = async (u: string, tk: string) => {
+    const next = who(tk), owner = await getMeta<string>('owner', '');
+    if (next && owner && next !== owner) await wipe();
+    if (!tk && (await db.outbox.count()) === 0) { await wipe(); await setMeta('owner', ''); } else if (next) await setMeta('owner', next);
+    await setMeta('url', u); await setMeta('token', tk); setUrl(u); setToken(tk);
+  };
   return { url, token, online, pending, syncing, lastOk, error, msg, setMsg, sync, flash, toast, saveAuth, friendlyErr: (e: unknown) => friendly(e, lang) };
 }
 export type Conn = ReturnType<typeof useConn>;

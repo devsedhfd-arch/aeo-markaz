@@ -58,7 +58,7 @@ export function App() {
         {!signedIn ? <LoginPage conn={conn} /> : (
           <>
             {page === 'home' && <Home conn={conn} go={go} />}
-            {page === 'overview' && <Overview />}
+            {page === 'overview' && <Overview conn={conn} />}
             {page === 'presence' && (isAeo ? <AttendanceReport conn={conn} /> : <PresenceScreen conn={conn} />)}
             {page === 'studentAtt' && <StudentAttendance conn={conn} />}
             {page === 'monthly' && <MonthlySummary conn={conn} />}

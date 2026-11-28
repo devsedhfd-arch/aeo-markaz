@@ -4,6 +4,7 @@ import { useLiveQuery } from '../live';
 import { queueRecord } from '../sync';
 import { Key, useT } from '../i18n';
 import { Conn, localDay } from '../conn';
+import { sessionOf } from '../api';
 
 const REASONS: { id: string; k: Key }[] = [{ id: 'leave', k: 'leave' }, { id: 'sick', k: 'sick' }, { id: 'training', k: 'training' }, { id: 'duty', k: 'duty' }, { id: 'other', k: 'other' }];
 
@@ -11,7 +12,8 @@ const REASONS: { id: string; k: Key }[] = [{ id: 'leave', k: 'leave' }, { id: 's
 export function PresenceScreen({ conn }: { conn: Conn }) {
   const { t } = useT();
   const rows = useLiveQuery(() => db.records.toArray(), []);
-  const schools = rows.filter((r) => r.table === 'Schools' && !r.deleted).map((r) => ({ emis: r.key.split('|')[0], name: (r.data as { basic: { name: string } }).basic.name }));
+  const mine = sessionOf(conn.token)?.emis; // a head sees only their own school, whatever else is stored on this phone
+  const schools = rows.filter((r) => r.table === 'Schools' && !r.deleted && (!mine || r.key.startsWith(mine + '|'))).map((r) => ({ emis: r.key.split('|')[0], name: (r.data as { basic: { name: string } }).basic.name }));
   const [emis, setEmis] = useState(''), [day, setDay] = useState(localDay());
   const [absent, setAbsent] = useState<Record<string, string>>({}); // teacher id -> reason ('' until chosen)
   const [err, setErr] = useState(''), [ok, setOk] = useState(false);

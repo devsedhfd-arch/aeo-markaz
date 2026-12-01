@@ -15,8 +15,12 @@ import { FaceEnrol } from './screens/FaceEnrol';
 import { StudentAttendance } from './screens/StudentAttendance';
 import { StaffInbox, StaffManage } from './screens/StaffRequests';
 import { MonthlySummary } from './screens/MonthlySummary';
+import { StudentRegister } from './screens/Students';
+import { Tests } from './screens/Tests';
+import { Finance } from './screens/Finance';
+import { TeacherLogins } from './screens/TeacherLogins';
 
-const TITLES = { overview: 'overview', presence: 'presence', checkin: 'checkin', scan: 'faceScan', enrol: 'enrolFaces', import: 'import', settings: 'settings', studentAtt: 'studentAtt', staff: 'teachersTile', staffReq: 'staffReqTile', monthly: 'monthlyTile' } as const;
+const TITLES = { overview: 'overview', presence: 'presence', checkin: 'checkin', scan: 'faceScan', enrol: 'enrolFaces', import: 'import', settings: 'settings', studentAtt: 'studentAtt', staff: 'teachersTile', staffReq: 'staffReqTile', monthly: 'monthlyTile', students: 'stuTile', tests: 'exTile', tlogins: 'tlTile', finance: 'finance' } as const;
 
 export function App() {
   const { t, lang } = useT();
@@ -30,7 +34,7 @@ export function App() {
     addEventListener('popstate', f); return () => removeEventListener('popstate', f);
   }, []);
   const signOut = async () => { await conn.saveAuth(conn.url, ''); setPage('home'); };
-  const isAeo = sessionOf(conn.token)?.role === 'aeo';
+  const role = sessionOf(conn.token)?.role, isAeo = role === 'aeo', isHead = role === 'head';
 
   return (
     <div className={`${signedIn && isAeo && page === 'presence' ? 'max-w-4xl' : 'max-w-xl'} mx-auto min-h-screen flex flex-col`}>
@@ -58,14 +62,18 @@ export function App() {
         {!signedIn ? <LoginPage conn={conn} /> : (
           <>
             {page === 'home' && <Home conn={conn} go={go} />}
-            {page === 'overview' && <Overview conn={conn} />}
-            {page === 'presence' && (isAeo ? <AttendanceReport conn={conn} /> : <PresenceScreen conn={conn} />)}
-            {page === 'studentAtt' && <StudentAttendance conn={conn} />}
-            {page === 'monthly' && <MonthlySummary conn={conn} />}
-            {page === 'staff' && !isAeo && <StaffManage conn={conn} />}
+            {page === 'overview' && role !== 'teacher' && <Overview conn={conn} />}
+            {page === 'finance' && role !== 'teacher' && <Finance conn={conn} />}
+            {page === 'tests' && !isAeo && <Tests conn={conn} />}
+            {page === 'students' && isHead && <StudentRegister conn={conn} />}
+            {page === 'tlogins' && isHead && <TeacherLogins conn={conn} />}
+            {page === 'presence' && role !== 'teacher' && (isAeo ? <AttendanceReport conn={conn} /> : <PresenceScreen conn={conn} />)}
+            {page === 'studentAtt' && role !== 'teacher' && <StudentAttendance conn={conn} />}
+            {page === 'monthly' && role !== 'teacher' && <MonthlySummary conn={conn} />}
+            {page === 'staff' && isHead && <StaffManage conn={conn} />}
             {page === 'staffReq' && isAeo && <StaffInbox conn={conn} go={go} />}
-            {page === 'checkin' && <CheckinScreen conn={conn} />}
-            {page === 'scan' && !isAeo && <FaceScan conn={conn} go={go} />}
+            {page === 'checkin' && role !== 'teacher' && <CheckinScreen conn={conn} />}
+            {page === 'scan' && isHead && <FaceScan conn={conn} go={go} />}
             {page === 'enrol' && isAeo && <FaceEnrol conn={conn} />}
             {page === 'import' && isAeo && <ImportScreen conn={conn} />}
             {page === 'settings' && isAeo && <Settings conn={conn} />}

@@ -4,7 +4,7 @@ export class ApiFailure extends Error {
 /** The Apps Script web app of this markaz. It is not a secret: every call still needs a sign-in. Change it only if the backend is deployed again from scratch. */
 export const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwzqAqokvl4I5RwVf_f5fo9AgPvf-BWPU7Mho0QDFVxXhTCG__HZgwtG5TfFoxK1ZHtIA/exec';
 export const TIMEOUT_MS = 40_000;
-export const EXPECTED_SERVER_MAJOR_MINOR = '0.5';
+export const EXPECTED_SERVER_MAJOR_MINOR = '0.6';
 
 /** text/plain avoids a CORS preflight, which Apps Script web apps cannot answer. A call never waits forever. */
 export async function call<T>(url: string, body: Record<string, unknown>, timeoutMs = TIMEOUT_MS): Promise<T> {
@@ -25,11 +25,11 @@ export async function call<T>(url: string, body: Record<string, unknown>, timeou
 }
 
 /** Reads the role and school from a token for display only. The server checks the signature on every call. */
-export function sessionOf(token: string): { role: 'aeo' | 'head'; emis: string | null } | null {
+export function sessionOf(token: string): { role: 'aeo' | 'head' | 'teacher'; emis: string | null; tid?: string; cls?: string[] } | null {
   try {
     const b = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
     const j = JSON.parse(decodeURIComponent(escape(atob(b + '='.repeat((4 - (b.length % 4)) % 4)))));
-    return j && (j.role === 'aeo' || j.role === 'head') ? { role: j.role, emis: j.emis ?? null } : null;
+    return j && (j.role === 'aeo' || j.role === 'head' || j.role === 'teacher') ? { role: j.role, emis: j.emis ?? null, tid: j.tid, cls: j.cls } : null;
   } catch { return null; }
 }
 

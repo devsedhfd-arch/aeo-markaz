@@ -10,7 +10,8 @@ import { Conn } from '../conn';
 export function LoginPage({ conn }: { conn: Conn }) {
   const { t, lang } = useT();
   const [custom, setCustom] = useState(''), url = custom || conn.url;
-  const [role, setRole] = useState<'aeo' | 'head'>(localStorage.getItem('role') === 'aeo' ? 'aeo' : 'head');
+  const [role, setRole] = useState<'aeo' | 'head' | 'teacher'>((['aeo', 'teacher'].includes(localStorage.getItem('role') ?? '') ? localStorage.getItem('role') : 'head') as 'aeo' | 'head' | 'teacher');
+  const [tid, setTid] = useState(localStorage.getItem('tid') ?? '');
   const [emis, setEmis] = useState(localStorage.getItem('emis') ?? ''), [secret, setSecret] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const [totpOn, setTotpOn] = useState(false);
   useEffect(() => {
@@ -27,20 +28,24 @@ export function LoginPage({ conn }: { conn: Conn }) {
       setTotpOn(!!p.totp);
       const r = role === 'aeo'
         ? await call<{ token: string }>(url, { action: 'auth.login', ...(p.totp ? { code: secret.trim() } : { passphrase: secret }) })
-        : await call<{ token: string }>(url, { action: 'auth.headLogin', emis: emis.trim(), pin: secret.trim() });
-      localStorage.setItem('role', role); if (role === 'head') localStorage.setItem('emis', emis.trim());
+        : role === 'teacher'
+          ? await call<{ token: string }>(url, { action: 'auth.teacherLogin', emis: emis.trim(), tid: tid.trim().toUpperCase(), pin: secret.trim() })
+          : await call<{ token: string }>(url, { action: 'auth.headLogin', emis: emis.trim(), pin: secret.trim() });
+      localStorage.setItem('role', role); if (role !== 'aeo') localStorage.setItem('emis', emis.trim()); if (role === 'teacher') localStorage.setItem('tid', tid.trim().toUpperCase());
       await conn.saveAuth(url, r.token); setSecret('');
     } catch (e) { setMsg(conn.friendlyErr(e)); } finally { setBusy(false); }
   }
-  const pick = (r: 'aeo' | 'head') => { setRole(r); setSecret(''); setMsg(''); };
+  const pick = (r: 'aeo' | 'head' | 'teacher') => { setRole(r); setSecret(''); setMsg(''); };
   const seg = (on: boolean) => `flex-1 rounded-xl min-h-[48px] font-semibold border ${on ? 'bg-brand text-white border-brand' : 'bg-white text-brand border-line'}`;
   return (
     <form className="card" onSubmit={(e) => { e.preventDefault(); void signIn(); }}>
       <div className="flex gap-2" role="group">
         <button type="button" aria-pressed={role === 'head'} className={seg(role === 'head')} onClick={() => pick('head')}>{t('roleHead')}</button>
+        <button type="button" aria-pressed={role === 'teacher'} className={seg(role === 'teacher')} onClick={() => pick('teacher')}>{t('roleTeacher')}</button>
         <button type="button" aria-pressed={role === 'aeo'} className={seg(role === 'aeo')} onClick={() => pick('aeo')}>AEO</button>
       </div>
-      {role === 'head' && <input aria-label="School code" className="field" inputMode="numeric" autoComplete="username" placeholder={t('schoolCode')} value={emis} onChange={(e) => setEmis(e.target.value)} />}
+      {role === 'teacher' && <input aria-label="Teacher code" className="field" autoCapitalize="characters" placeholder={t('teacherCode')} value={tid} onChange={(e) => setTid(e.target.value)} />}
+      {role !== 'aeo' && <input aria-label="School code" className="field" inputMode="numeric" autoComplete="username" placeholder={t('schoolCode')} value={emis} onChange={(e) => setEmis(e.target.value)} />}
       <input aria-label="Passphrase, code or PIN" className="field" type={role === 'aeo' && totpOn ? 'text' : 'password'} inputMode={role === 'aeo' && !totpOn ? 'text' : 'numeric'} autoComplete="one-time-code"
         placeholder={role === 'aeo' ? (totpOn ? t('code6') : 'Passphrase') : 'PIN'} value={secret} onChange={(e) => setSecret(e.target.value)} />
       <button className="btn disabled:opacity-60" type="submit" disabled={busy}>{busy ? '⏳ ' : ''}{t('signIn')}</button>

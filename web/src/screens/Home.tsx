@@ -5,14 +5,14 @@ import { useLiveQuery } from '../live';
 import { Key, useT } from '../i18n';
 import { Conn, localDay } from '../conn';
 
-export type Page = 'home' | 'overview' | 'presence' | 'checkin' | 'scan' | 'enrol' | 'import' | 'settings' | 'studentAtt' | 'staff' | 'staffReq' | 'monthly';
+export type Page = 'home' | 'overview' | 'presence' | 'checkin' | 'scan' | 'enrol' | 'import' | 'settings' | 'studentAtt' | 'staff' | 'staffReq' | 'monthly' | 'students' | 'tests' | 'tlogins' | 'finance';
 
 interface Mod { k: Key; icon: string; page?: Page; only?: 'head' | 'aeo' }
 /** The school head's app comes first. A module with a page is live; the others show as Soon, to the head only, until they are built. The AEO sees live modules only. */
 const GROUPS: { title: Key; aeoOnly?: boolean; items: Mod[] }[] = [
   { title: 'gAttendance', items: [{ k: 'presence', icon: '📋', page: 'presence' }, { k: 'overview', icon: '🏫', page: 'overview' }, { k: 'studentAtt', icon: '🧒', page: 'studentAtt' as Page }, { k: 'monthlyTile', icon: '🗓️', page: 'monthly' }, { k: 'teachersTile', icon: '👩‍🏫', page: 'staff', only: 'head' }, { k: 'staffReqTile', icon: '📬', page: 'staffReq', only: 'aeo' }] },
-  { title: 'gSchool', items: [{ k: 'timetable', icon: '🗓️' }, { k: 'diary', icon: '📓' }, { k: 'exams', icon: '📝' }, { k: 'studentReports', icon: '🎓' }] },
-  { title: 'gMoney', items: [{ k: 'finance', icon: '💰' }, { k: 'bills', icon: '💡' }] },
+  { title: 'gSchool', items: [{ k: 'timetable', icon: '🗓️' }, { k: 'diary', icon: '📓' }, { k: 'exTile', icon: '📝', page: 'tests', only: 'head' }, { k: 'stuTile', icon: '🧑‍🎓', page: 'students', only: 'head' }, { k: 'tlTile', icon: '🔑', page: 'tlogins', only: 'head' }, { k: 'studentReports', icon: '🎓' }] },
+  { title: 'gMoney', items: [{ k: 'finance', icon: '💰', page: 'finance' }, { k: 'bills', icon: '💡' }] },
   { title: 'gTalk', items: [{ k: 'whatsapp', icon: '💬' }, { k: 'parents', icon: '👪' }, { k: 'teacherPortal', icon: '👩‍🏫' }] },
   { title: 'gReports', items: [{ k: 'aiCharts', icon: '📊' }, { k: 'dataRequests', icon: '📨' }] },
   { title: 'gAdmin', aeoOnly: true, items: [{ k: 'checkin', icon: '📱', page: 'checkin' }, { k: 'import', icon: '📥', page: 'import' }, { k: 'settings', icon: '⚙️', page: 'settings' }] },
@@ -24,6 +24,7 @@ export function Home({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
   const s = sessionOf(conn.token);
   const rows = useLiveQuery(() => db.records.toArray(), []);
   const isAeo = s?.role === 'aeo';
+  const isTeacher = s?.role === 'teacher';
   const [totpOn, setTotpOn] = useState(true);
   useEffect(() => { if (isAeo) call<{ totp?: boolean }>(conn.url, { action: 'ping' }, 15000).then((p) => setTotpOn(!!p.totp)).catch(() => undefined); }, [isAeo, conn.url]);
 
@@ -34,6 +35,14 @@ export function Home({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
   const school = s?.emis ? (rows.find((r) => r.table === 'Schools' && r.key.startsWith(s.emis + '|'))?.data as { basic: { name: string } } | undefined)?.basic.name : undefined;
   const line = s?.emis ? `${here(s.emis)} / ${staff(s.emis)}` : '';
 
+  if (isTeacher) return (
+    <div className="flex flex-col gap-3">
+      <div><div className="text-lg font-bold">{school ?? s?.emis}</div><div className="text-sm text-[#4b5b53]">{t('roleTeacher')} {s?.tid} · {(s?.cls ?? []).join(', ')}</div></div>
+      <button className="card !items-start !gap-1 min-h-[110px] text-start" onClick={() => go('tests')}>
+        <span className="text-3xl" aria-hidden>📝</span><span className="text-lg font-bold">{t('exTile')}</span>
+      </button>
+    </div>
+  );
   return (
     <div className="flex flex-col gap-3">
       <div>

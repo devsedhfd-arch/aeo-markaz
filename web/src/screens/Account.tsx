@@ -7,55 +7,108 @@ import { versionProblem } from '../messages';
 import { useT } from '../i18n';
 import { Conn } from '../conn';
 
+type RoleKey = 'head' | 'teacher' | 'aeo' | 'guest';
+
 export function LoginPage({ conn }: { conn: Conn }) {
   const { t, lang } = useT();
-  const [custom, setCustom] = useState(''), url = custom || conn.url;
-  const [role, setRole] = useState<'aeo' | 'head' | 'teacher'>((['aeo', 'teacher'].includes(localStorage.getItem('role') ?? '') ? localStorage.getItem('role') : 'head') as 'aeo' | 'head' | 'teacher');
+  const url = conn.url;
+  const saved = localStorage.getItem('role') ?? '';
+  const [role, setRole] = useState<RoleKey>((['head', 'teacher', 'aeo', 'guest'].includes(saved) ? saved : 'head') as RoleKey);
   const [tid, setTid] = useState(localStorage.getItem('tid') ?? '');
-  const [emis, setEmis] = useState(localStorage.getItem('emis') ?? ''), [secret, setSecret] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
-  const [totpOn, setTotpOn] = useState(false);
+  const [user, setUser] = useState(localStorage.getItem('aeoUser') ?? ''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [code, setCode] = useState('');
+  const [emis, setEmis] = useState(localStorage.getItem('emis') ?? ''), [pin, setPin] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const [totpOn, setTotpOn] = useState(false), [setUp, setSetUp] = useState(true), [rec, setRec] = useState('');
   useEffect(() => {
     if (!url || !conn.online) return;
-    call<{ totp?: boolean }>(url, { action: 'ping' }, 15000).then((p) => setTotpOn(!!p.totp)).catch(() => undefined);
+    call<{ totp?: boolean; setUp?: boolean }>(url, { action: 'ping' }, 15000).then((p) => { setTotpOn(!!p.totp); setSetUp(p.setUp !== false); }).catch(() => undefined);
   }, [url, conn.online]);
+  const creating = role === 'aeo' && !setUp;
 
   async function signIn() {
     setBusy(true); setMsg('');
     try {
-      const p = await call<{ version?: string; missingTabs?: string[]; totp?: boolean }>(url, { action: 'ping' }, 15000);
+      const p = await call<{ version?: string; missingTabs?: string[]; totp?: boolean; setUp?: boolean }>(url, { action: 'ping' }, 15000);
       if (p.missingTabs?.length) return setMsg(`Setup incomplete: missing tabs ${p.missingTabs.join(', ')}. In Apps Script run setupSheets.`);
       const v = versionProblem(p.version, EXPECTED_SERVER_MAJOR_MINOR, lang); if (v) return setMsg(v);
-      setTotpOn(!!p.totp);
-      const r = role === 'aeo'
-        ? await call<{ token: string }>(url, { action: 'auth.login', ...(p.totp ? { code: secret.trim() } : { passphrase: secret }) })
-        : role === 'teacher'
-          ? await call<{ token: string }>(url, { action: 'auth.teacherLogin', emis: emis.trim(), tid: tid.trim().toUpperCase(), pin: secret.trim() })
-          : await call<{ token: string }>(url, { action: 'auth.headLogin', emis: emis.trim(), pin: secret.trim() });
-      localStorage.setItem('role', role); if (role !== 'aeo') localStorage.setItem('emis', emis.trim()); if (role === 'teacher') localStorage.setItem('tid', tid.trim().toUpperCase());
-      await conn.saveAuth(url, r.token); setSecret('');
+      setTotpOn(!!p.totp); setSetUp(p.setUp !== false);
+      let token: string;
+      if (role === 'aeo' && p.setUp === false) {
+        if (pw.length < 8) return setMsg(t('pwShort'));
+        if (pw !== pw2) return setMsg(t('pwMismatch'));
+        const r = await call<{ token: string; recoveryCode: string }>(url, { action: 'auth.setup', username: user.trim(), password: pw });
+        token = r.token; setRec(r.recoveryCode);
+      } else if (role === 'aeo') {
+        token = (await call<{ token: string }>(url, { action: 'auth.login', username: user.trim(), password: pw, ...(p.totp ? { code: code.trim() } : {}) })).token;
+      } else if (role === 'guest') {
+        token = (await call<{ token: string }>(url, { action: 'auth.guestLogin', code: tid.trim().toUpperCase(), pin: pin.trim() })).token;
+      } else if (role === 'teacher') {
+        token = (await call<{ token: string }>(url, { action: 'auth.teacherLogin', emis: emis.trim(), tid: tid.trim().toUpperCase(), pin: pin.trim() })).token;
+      } else {
+        token = (await call<{ token: string }>(url, { action: 'auth.headLogin', emis: emis.trim(), pin: pin.trim() })).token;
+      }
+      localStorage.setItem('role', role);
+      if (role === 'head' || role === 'teacher') localStorage.setItem('emis', emis.trim());
+      if (role === 'teacher' || role === 'guest') localStorage.setItem('tid', tid.trim().toUpperCase());
+      if (role === 'aeo') localStorage.setItem('aeoUser', user.trim());
+      if (role === 'aeo' && p.setUp === false) { setPendingRec(token); return; }
+      await conn.saveAuth(url, token); setPw(''); setPw2(''); setCode(''); setPin('');
     } catch (e) { setMsg(conn.friendlyErr(e)); } finally { setBusy(false); }
   }
-  const pick = (r: 'aeo' | 'head' | 'teacher') => { setRole(r); setSecret(''); setMsg(''); };
-  const seg = (on: boolean) => `flex-1 rounded-xl min-h-[48px] font-semibold border ${on ? 'bg-brand text-white border-brand' : 'bg-white text-brand border-line'}`;
+  // After creating the account the recovery code is shown once, then the app opens.
+  const [pendingToken, setPendingRec] = useState('');
+  if (pendingToken && rec) return (
+    <div className="card">
+      <div role="status" className="text-brand font-semibold">{t('accountCreated')}</div>
+      <div className="text-sm">{t('saveRecovery')}</div>
+      <div className="text-xl font-bold tracking-wider select-all" dir="ltr">{rec}</div>
+      <button className="btn" onClick={() => void conn.saveAuth(url, pendingToken)}>{t('recSaved')}</button>
+    </div>
+  );
+  const pick = (r: RoleKey) => { setRole(r); setPin(''); setMsg(''); };
   return (
     <form className="card" onSubmit={(e) => { e.preventDefault(); void signIn(); }}>
-      <div className="flex gap-2" role="group">
-        <button type="button" aria-pressed={role === 'head'} className={seg(role === 'head')} onClick={() => pick('head')}>{t('roleHead')}</button>
-        <button type="button" aria-pressed={role === 'teacher'} className={seg(role === 'teacher')} onClick={() => pick('teacher')}>{t('roleTeacher')}</button>
-        <button type="button" aria-pressed={role === 'aeo'} className={seg(role === 'aeo')} onClick={() => pick('aeo')}>AEO</button>
-      </div>
-      {role === 'teacher' && <input aria-label="Teacher code" className="field" autoCapitalize="characters" placeholder={t('teacherCode')} value={tid} onChange={(e) => setTid(e.target.value)} />}
-      {role !== 'aeo' && <input aria-label="School code" className="field" inputMode="numeric" autoComplete="username" placeholder={t('schoolCode')} value={emis} onChange={(e) => setEmis(e.target.value)} />}
-      <input aria-label="Passphrase, code or PIN" className="field" type={role === 'aeo' && totpOn ? 'text' : 'password'} inputMode={role === 'aeo' && !totpOn ? 'text' : 'numeric'} autoComplete="one-time-code"
-        placeholder={role === 'aeo' ? (totpOn ? t('code6') : 'Passphrase') : 'PIN'} value={secret} onChange={(e) => setSecret(e.target.value)} />
-      <button className="btn disabled:opacity-60" type="submit" disabled={busy}>{busy ? '⏳ ' : ''}{t('signIn')}</button>
+      <label className="text-sm font-semibold">{t('signInAs')}
+        <select aria-label={t('signInAs')} className="field mt-1 w-full" value={role} onChange={(e) => pick(e.target.value as RoleKey)}>
+          <option value="head">{t('roleHead')}</option><option value="teacher">{t('roleTeacher')}</option>
+          <option value="aeo">AEO</option><option value="guest">{t('roleGuest')}</option>
+        </select>
+      </label>
+      {creating && <div className="text-sm text-[#4b5b53]">{t('createHint')}</div>}
+      {(role === 'head' || role === 'teacher') && <input aria-label="School code" className="field" inputMode="numeric" autoComplete="username" placeholder={t('schoolCode')} value={emis} onChange={(e) => setEmis(e.target.value)} />}
+      {(role === 'teacher' || role === 'guest') && <input aria-label={role === 'guest' ? 'Guest code' : 'Teacher code'} className="field" autoCapitalize="characters" placeholder={role === 'guest' ? t('guestCode') : t('teacherCode')} value={tid} onChange={(e) => setTid(e.target.value)} />}
+      {role === 'aeo' ? (<>
+        <input aria-label="Username" className="field" autoCapitalize="none" autoComplete="username" placeholder={t('username')} value={user} onChange={(e) => setUser(e.target.value)} />
+        <input aria-label="Password" className="field" type="password" autoComplete={creating ? 'new-password' : 'current-password'} placeholder={t('password')} value={pw} onChange={(e) => setPw(e.target.value)} />
+        {creating && <input aria-label="Confirm password" className="field" type="password" autoComplete="new-password" placeholder={t('password2')} value={pw2} onChange={(e) => setPw2(e.target.value)} />}
+        {!creating && totpOn && <input aria-label="Authenticator code" className="field" inputMode="numeric" maxLength={6} autoComplete="one-time-code" placeholder={t('code6')} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />}
+      </>) : (
+        <input aria-label="PIN" className="field" type="password" inputMode="numeric" autoComplete="one-time-code" placeholder="PIN" value={pin} onChange={(e) => setPin(e.target.value)} />
+      )}
+      <button className="btn disabled:opacity-60" type="submit" disabled={busy}>{busy ? '⏳ ' : ''}{creating ? t('createAccount') : t('signIn')}</button>
       {msg && <div role="alert" className="text-sm text-warn font-semibold">{msg}</div>}
-      {role === 'aeo' && totpOn && <LostPhone conn={conn} url={url} onDone={() => { setTotpOn(false); setMsg(t('linkAgain')); }} />}
-      <details className="text-sm text-[#4b5b53]"><summary>{t('advanced')}</summary>
-        <input aria-label="Script URL" className="field mt-2 w-full" placeholder="Apps Script web app URL" value={custom || conn.url} onChange={(e) => setCustom(e.target.value)} />
-      </details>
+      {role === 'aeo' && totpOn && !creating && <LostPhone conn={conn} url={url} onDone={() => { setTotpOn(false); setMsg(t('linkAgain')); }} />}
     </form>
   );
+}
+
+/** Shown to the owner straight after signing in until an authenticator is linked. It cannot be skipped. */
+export function LinkGate({ conn, children }: { conn: Conn; children: React.ReactNode }) {
+  const { t } = useT();
+  const s = sessionOf(conn.token);
+  const owner = s?.role === 'aeo' && !s.guest;
+  const [totp, setTotp] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!owner || !conn.online) return;
+    call<{ totp?: boolean }>(conn.url, { action: 'ping' }, 15000).then((p) => setTotp(!!p.totp)).catch(() => undefined);
+  }, [owner, conn.url, conn.online, conn.token]);
+  if (owner && totp === false) return (
+    <div className="card">
+      <b className="text-lg">{t('gateTitle')}</b>
+      <div className="text-sm">{t('gateHint')}</div>
+      <TotpSetup conn={conn} onLinked={() => setTotp(true)} />
+    </div>
+  );
+  return <>{children}</>;
 }
 
 /** The AEO makes a PIN for a school head. The PIN is shown once; only a hash is stored on the server. */

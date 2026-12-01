@@ -169,6 +169,15 @@ const D = {
   h_sports: { en: 'Sports', ur: 'کھیل' }, h_furn: { en: 'Furniture', ur: 'فرنیچر' }, h_other: { en: 'Other', ur: 'دیگر' },
   fNsbHint: { en: 'Non-Salary Budget received from the department', ur: 'محکمے سے موصول ہونے والا نان سیلری بجٹ' },
   fFtfHint: { en: 'School fee collected from the students', ur: 'طلبہ سے وصول کی گئی سکول فیس' },
+  roleGuest: { en: 'Guest AEO', ur: 'مہمان AEO' }, guestCode: { en: 'Guest code (e.g. G01)', ur: 'مہمان کوڈ (مثلاً G01)' },
+  gsTitle: { en: 'Guest AEO logins', ur: 'مہمان AEO لاگ اِن' }, gsHint: { en: 'For a test AEO. Gets a code and PIN, works like the AEO login without the authenticator. Cannot change security settings, clean photos or make other guests. You can block it any time.', ur: 'ٹیسٹ والے AEO کے لیے۔ کوڈ اور پن ملتا ہے، AEO کی طرح چلتا ہے مگر آتھنٹیکیٹر کے بغیر۔ سیکیورٹی بدل، تصویریں صاف یا دوسرا مہمان نہیں بنا سکتا۔ آپ کسی وقت بند کر سکتے ہیں۔' },
+  gsName: { en: 'Enter the guest\'s name.', ur: 'مہمان کا نام لکھیں۔' }, gsNamePh: { en: 'Guest name', ur: 'مہمان کا نام' }, gsMake: { en: 'Make guest login', ur: 'مہمان لاگ اِن بنائیں' },
+  signInAs: { en: 'Sign in as', ur: 'بطور سائن ان' }, username: { en: 'Username', ur: 'یوزر نیم' }, password: { en: 'Password', ur: 'پاس ورڈ' }, password2: { en: 'Confirm password', ur: 'پاس ورڈ دوبارہ' },
+  createAccount: { en: 'Create account', ur: 'اکاؤنٹ بنائیں' }, createHint: { en: 'First time: choose a username and password for the AEO account.', ur: 'پہلی بار: AEO اکاؤنٹ کے لیے یوزر نیم اور پاس ورڈ چنیں۔' },
+  pwShort: { en: 'Password needs at least 8 characters.', ur: 'پاس ورڈ کم از کم 8 حروف کا ہو۔' }, pwMismatch: { en: 'The two passwords do not match.', ur: 'دونوں پاس ورڈ ایک جیسے نہیں۔' },
+  accountCreated: { en: '✓ Account created', ur: '✓ اکاؤنٹ بن گیا' }, recSaved: { en: 'I have written it down. Continue', ur: 'میں نے لکھ لیا۔ آگے چلیں' },
+  gateTitle: { en: 'Link your authenticator', ur: 'آتھنٹیکیٹر جوڑیں' }, gateHint: { en: 'Scan the QR with Google Authenticator and enter the 6-digit code. From the next sign-in the code is asked together with your password.', ur: 'گوگل آتھنٹیکیٹر سے QR سکین کریں اور 6 ہندسوں کا کوڈ لکھیں۔ اگلی بار پاس ورڈ کے ساتھ یہ کوڈ بھی مانگا جائے گا۔' },
+  acTitle: { en: 'AEO username and password', ur: 'AEO یوزر نیم اور پاس ورڈ' }, acSave: { en: 'Save changes', ur: 'تبدیلی محفوظ کریں' }, acNew: { en: 'New password (leave empty to keep)', ur: 'نیا پاس ورڈ (نہ بدلنا ہو تو خالی چھوڑیں)' }, acDone: { en: '✓ Saved', ur: '✓ محفوظ ہو گیا' },
 } as const;
 export type Key = keyof typeof D;
 

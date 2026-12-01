@@ -8,7 +8,7 @@ import { PresenceScreen } from './screens/Presence';
 import { AttendanceReport } from './screens/AttendanceReport';
 import { ImportScreen } from './screens/Import';
 import { CheckinScreen } from './screens/Checkin';
-import { LoginPage } from './screens/Account';
+import { LinkGate, LoginPage } from './screens/Account';
 import { Settings } from './screens/Settings';
 import { FaceScan } from './screens/FaceScan';
 import { FaceEnrol } from './screens/FaceEnrol';
@@ -60,7 +60,7 @@ export function App() {
       )}
       <main className="flex-1 p-4 pb-10">
         {!signedIn ? <LoginPage conn={conn} /> : (
-          <>
+          <LinkGate conn={conn}>
             {page === 'home' && <Home conn={conn} go={go} />}
             {page === 'overview' && role !== 'teacher' && <Overview conn={conn} />}
             {page === 'finance' && role !== 'teacher' && <Finance conn={conn} />}
@@ -77,7 +77,7 @@ export function App() {
             {page === 'enrol' && isAeo && <FaceEnrol conn={conn} />}
             {page === 'import' && isAeo && <ImportScreen conn={conn} />}
             {page === 'settings' && isAeo && <Settings conn={conn} />}
-          </>
+          </LinkGate>
         )}
       </main>
     </div>

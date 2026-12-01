@@ -6,7 +6,7 @@ const M: Record<string, { en: string; ur: string }> = {
   timeout: { en: 'The server is slow. Your work is saved. Tap Retry.', ur: 'سرور سست ہے۔ آپ کا کام محفوظ ہے۔ دوبارہ کوشش کریں۔' },
   busy: { en: 'The server is busy. Please try again in a minute.', ur: 'سرور مصروف ہے۔ ایک منٹ بعد دوبارہ کوشش کریں۔' },
   locked: { en: 'Too many wrong attempts. Please wait 15 minutes.', ur: 'بہت زیادہ غلط کوششیں۔ 15 منٹ انتظار کریں۔' },
-  badcreds: { en: 'Wrong passphrase, school code or PIN.', ur: 'پاس فریز، اسکول کوڈ یا پن غلط ہے۔' },
+  badcreds: { en: 'Wrong username, password, code or PIN.', ur: 'یوزر نیم، پاس ورڈ، کوڈ یا پن غلط ہے۔' },
   auth: { en: 'Please sign in again.', ur: 'براہ کرم دوبارہ سائن ان کریں۔' },
   forbidden: { en: 'You do not have permission for this.', ur: 'آپ کو اس کی اجازت نہیں ہے۔' },
   notfound: { en: 'Not found.', ur: 'نہیں ملا۔' },

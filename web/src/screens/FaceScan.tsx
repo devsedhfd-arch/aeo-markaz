@@ -1,3 +1,4 @@
+import { store } from '../store';
 import { useEffect, useRef, useState } from 'react';
 import { call, deviceId, sessionOf, shortId } from '../api';
 import { db, getMeta, setMeta } from '../db';
@@ -34,7 +35,7 @@ export function FaceScan({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
   // The loop reads the latest data through refs so it never restarts when records change.
   const tRef = useRef(templates), sRef = useRef(staff), dRef = useRef(done);
   tRef.current = templates; sRef.current = staff; dRef.current = done;
-  const lateAfter = localStorage.getItem('lateAfter') || '08:00';
+  const lateAfter = store.getItem('lateAfter') || '08:00';
   const ready = approved === true && templates.length > 0;
 
   useEffect(() => { void getMeta<string>('devStatus:' + id, 'none').then((v) => setApproved(v === 'approved')); }, [id]);
@@ -80,7 +81,7 @@ export function FaceScan({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
             const now = Date.now(); win.push({ staffId: who.staffId, yaw: f.yaw, t: now });
             while (win.length > 12 || (win[0].t ?? now) < now - 8000) win.shift(); // keep the last few seconds only
             unknown = who.staffId ? 0 : unknown + 1;
-            if (localStorage.getItem('faceDebug')) setDebug(`${who.name} ${who.dist.toFixed(2)} / ${who.second.toFixed(2)} yaw ${f.yaw.toFixed(2)}`);
+            if (store.getItem('faceDebug')) setDebug(`${who.name} ${who.dist.toFixed(2)} / ${who.second.toFixed(2)} yaw ${f.yaw.toFixed(2)}`);
             const c = liveConfirmed(win);
             setProg({ recognised: c.recognised, moved: c.moved });
             if (c.staffId && c.recognised && c.moved) {

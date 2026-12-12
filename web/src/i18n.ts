@@ -1,3 +1,5 @@
+import { store, roleWords } from './store';
+export { roleWords };
 import { useEffect, useState } from 'react';
 export type Lang = 'en' | 'ur';
 const D = {
@@ -27,9 +29,9 @@ const D = {
   failedShort: { en: 'Could not sync', ur: 'بھیج نہیں سکے' },
   checkin: { en: 'Check-in by photo', ur: 'تصویر سے چیک اِن' },
   regPhone: { en: 'Register this phone', ur: 'اس فون کو رجسٹر کریں' },
-  regNeeded: { en: 'This phone must be approved by your AEO before it can mark staff attendance.', ur: 'عملے کی حاضری لگانے سے پہلے اے ای او اس فون کی منظوری دے گا۔' },
-  regPending: { en: 'Waiting for AEO approval. Tap Check again after the AEO approves.', ur: 'اے ای او کی منظوری کا انتظار ہے۔ منظوری کے بعد دوبارہ جانچیں۔' },
-  regRevoked: { en: 'The AEO has blocked this phone.', ur: 'اے ای او نے اس فون کو بند کر دیا ہے۔' },
+  regNeeded: { en: 'This phone must be approved by your CMO before it can mark staff attendance.', ur: 'عملے کی حاضری لگانے سے پہلے سی ایم او اس فون کی منظوری دے گا۔' },
+  regPending: { en: 'Waiting for CMO approval. Tap Check again after the CMO approves.', ur: 'سی ایم او کی منظوری کا انتظار ہے۔ منظوری کے بعد دوبارہ جانچیں۔' },
+  regRevoked: { en: 'The CMO has blocked this phone.', ur: 'سی ایم او نے اس فون کو بند کر دیا ہے۔' },
   regCheck: { en: 'Check again', ur: 'دوبارہ جانچیں' },
   regOnline: { en: 'Go online to register or check this phone.', ur: 'رجسٹر کرنے کے لیے آن لائن ہوں۔' },
   lateAfter: { en: 'Late after', ur: 'تاخیر کا وقت' },
@@ -43,6 +45,13 @@ const D = {
   fromCheckins: { en: 'Present count taken from camera check-ins. You can change it.', ur: 'حاضر تعداد کیمرہ چیک اِن سے لی گئی۔ آپ بدل سکتے ہیں۔' },
   signInHead: { en: 'Sign in as school head to check in.', ur: 'چیک اِن کے لیے ہیڈ کے طور پر سائن ان کریں۔' },
   makePin: { en: 'Make PIN for a school head', ur: 'ہیڈ کے لیے پن بنائیں' },
+  setupLinkSignOut: { en: 'This link is for another system. Sign out first, then open the link again.', ur: 'یہ لنک کسی اور نظام کا ہے۔ پہلے سائن آؤٹ کریں، پھر لنک دوبارہ کھولیں۔' },
+  listTitle: { en: 'School list from Excel', ur: 'ایکسل سے اسکولوں کی فہرست' },
+  listHint: { en: 'Copy the header row and the school rows from Excel (needs EMIS and School Name columns) and paste here.', ur: 'ایکسل سے پہلی سطر (عنوان) اور اسکولوں کی سطریں کاپی کر کے یہاں پیسٹ کریں (EMIS اور School Name کالم ضروری ہیں)۔' },
+  listRead: { en: 'Check the list', ur: 'فہرست جانچیں' }, listFound: { en: 'Schools found', ur: 'اسکول ملے' },
+  pinAll: { en: 'Make PINs for all schools', ur: 'تمام اسکولوں کے پن بنائیں' },
+  pinAllSure: { en: 'Tap again: this replaces every school PIN', ur: 'دوبارہ دبائیں: ہر اسکول کا پن بدل جائے گا' },
+  pinCsv: { en: 'Download PIN list (CSV)', ur: 'پن کی فہرست ڈاؤن لوڈ کریں (CSV)' },
   makePinBtn: { en: 'Make new PIN', ur: 'نیا پن بنائیں' },
   pinIs: { en: 'PIN (shown once, give it to the head):', ur: 'پن (صرف ایک بار دکھے گا، ہیڈ کو دیں):' },
   advanced: { en: 'Advanced', ur: 'ایڈوانسڈ' },
@@ -60,13 +69,13 @@ const D = {
   photoFailed: { en: 'Could not save the photo. Try again.', ur: 'تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔' },
   back: { en: 'Back', ur: 'واپس' }, signOut: { en: 'Sign out', ur: 'سائن آؤٹ' }, settings: { en: 'Settings', ur: 'سیٹنگز' },
   roleHead: { en: 'School head', ur: 'اسکول ہیڈ' }, schoolCode: { en: 'School code (EMIS)', ur: 'اسکول کوڈ (ایمس)' },
-  welcomeAeo: { en: 'AEO dashboard', ur: 'اے ای او ڈیش بورڈ' },
+  welcomeAeo: { en: 'CMO dashboard', ur: 'سی ایم او ڈیش بورڈ' },
   checkinAeo: { en: 'Approve phones and review check-ins', ur: 'فون منظور کریں اور چیک اِن دیکھیں' },
   secure: { en: 'Secure your account', ur: 'اپنا اکاؤنٹ محفوظ کریں' },
   secureHint: { en: 'Link Google Authenticator so the passphrase is no longer needed.', ur: 'گوگل آتھینٹیکیٹر جوڑیں تاکہ پاس فریز کی ضرورت نہ رہے۔' },
   authLinked: { en: 'Google Authenticator is linked.', ur: 'گوگل آتھینٹیکیٹر جڑا ہوا ہے۔' },
   gAttendance: { en: 'Attendance', ur: 'حاضری' }, gSchool: { en: 'School work', ur: 'اسکول کا کام' }, gMoney: { en: 'Money', ur: 'مالیات' },
-  gTalk: { en: 'Communication', ur: 'رابطہ' }, gReports: { en: 'Reports', ur: 'رپورٹس' }, gAdmin: { en: 'AEO tools', ur: 'اے ای او ٹولز' },
+  gTalk: { en: 'Communication', ur: 'رابطہ' }, gReports: { en: 'Reports', ur: 'رپورٹس' }, gAdmin: { en: 'CMO tools', ur: 'سی ایم او ٹولز' },
   studentAtt: { en: 'Student attendance', ur: 'طلبہ کی حاضری' }, timetable: { en: 'Timetable', ur: 'ٹائم ٹیبل' }, diary: { en: 'Diary', ur: 'ڈائری' },
   exams: { en: 'Exams & results', ur: 'امتحانات اور نتائج' }, studentReports: { en: 'Student reports', ur: 'طلبہ کی رپورٹ' },
   finance: { en: 'Finance & ledger', ur: 'مالیات اور لیجر' }, bills: { en: 'Utility bills', ur: 'یوٹیلیٹی بل' },
@@ -84,7 +93,7 @@ const D = {
   scanBtn: { en: 'Scan face', ur: 'چہرہ اسکین کریں' },
   markByPhoto: { en: 'Check-in by photo / register this phone', ur: 'تصویر سے حاضری / فون رجسٹر کریں' },
   phoneNotApproved: { en: 'This phone is not approved yet. Register it first.', ur: 'یہ فون ابھی منظور نہیں ہوا۔ پہلے رجسٹر کریں۔' },
-  noTemplates: { en: 'No faces are enrolled yet. Ask your AEO to enrol the teachers.', ur: 'ابھی کوئی چہرہ رجسٹر نہیں۔ اے ای او سے رجسٹر کروائیں۔' },
+  noTemplates: { en: 'No faces are enrolled yet. Ask your CMO to enrol the teachers.', ur: 'ابھی کوئی چہرہ رجسٹر نہیں۔ سی ایم او سے رجسٹر کروائیں۔' },
   snapshotNote: { en: 'The live camera needs a secure (https) address. Using photo scan instead.', ur: 'لائیو کیمرے کے لیے محفوظ (https) ایڈریس چاہیے۔ فی الحال تصویر سے اسکین ہو گا۔' },
   cameraDenied: { en: 'Camera is blocked. Allow camera access for this site.', ur: 'کیمرہ بند ہے۔ اس سائٹ کو کیمرے کی اجازت دیں۔' },
   enrolled: { en: 'enrolled', ur: 'رجسٹر' }, notEnrolled: { en: 'Not enrolled', ur: 'رجسٹر نہیں' },
@@ -108,7 +117,7 @@ const D = {
   stPct: { en: 'Attendance', ur: 'حاضری' }, stAbsB: { en: 'Absent boys', ur: 'غیر حاضر لڑکے' }, stAbsG: { en: 'Absent girls', ur: 'غیر حاضر لڑکیاں' },
   stHint: { en: 'Count the absent students in each class. Leave 0 if everyone is present.', ur: 'ہر جماعت کے غیر حاضر طلبہ گنیں۔ سب حاضر ہوں تو 0 رہنے دیں۔' },
   stSave: { en: 'Save attendance', ur: 'حاضری محفوظ کریں' }, stNone: { en: 'No student attendance was submitted for this day.', ur: 'اس دن کی طلبہ کی حاضری جمع نہیں ہوئی۔' },
-  stNoEnrol: { en: 'No class enrolment yet. The AEO must import the school census first.', ur: 'جماعتوں کی تعداد موجود نہیں۔ پہلے اے ای او سکول کا مردم شماری فائل امپورٹ کرے۔' },
+  stNoEnrol: { en: 'No class enrolment yet. The CMO must import the school census first.', ur: 'جماعتوں کی تعداد موجود نہیں۔ پہلے سی ایم او سکول کا مردم شماری فائل امپورٹ کرے۔' },
   stSaved: { en: '✓ Student attendance saved.', ur: '✓ طلبہ کی حاضری محفوظ ہو گئی۔' },
   stEdit: { en: '✏️ Edit class strength', ur: '✏️ جماعتوں کی تعداد درست کریں' }, stEditHint: { en: 'The census is yearly. Enter how many students are on roll now.', ur: 'مردم شماری سال میں ایک بار ہوتی ہے۔ اب موجودہ تعداد درج کریں۔' },
   stSaveStrength: { en: 'Save strength', ur: 'تعداد محفوظ کریں' }, stCancel: { en: 'Cancel', ur: 'منسوخ' }, stAddClass: { en: 'Add a class…', ur: 'جماعت شامل کریں…' },
@@ -117,13 +126,13 @@ const D = {
   phoneCode: { en: 'Phone code', ur: 'فون کوڈ' },
   teachersTile: { en: 'Teachers', ur: 'اساتذہ' }, staffReqTile: { en: 'Teacher requests', ur: 'اساتذہ کی درخواستیں' },
   sqMine: { en: 'My teachers', ur: 'میرے اساتذہ' }, sqRemove: { en: 'Request removal', ur: 'ہٹانے کی درخواست' }, sqAddTitle: { en: 'Request a new teacher', ur: 'نئے استاد کی درخواست' },
-  sqName: { en: 'Teacher name', ur: 'استاد کا نام' }, sqDesig: { en: 'Designation (e.g. SST, EST)', ur: 'عہدہ (مثلاً SST، EST)' }, sqSend: { en: 'Send to AEO', ur: 'اے ای او کو بھیجیں' },
+  sqName: { en: 'Teacher name', ur: 'استاد کا نام' }, sqDesig: { en: 'Designation (e.g. SST, EST)', ur: 'عہدہ (مثلاً SST، EST)' }, sqSend: { en: 'Send to CMO', ur: 'سی ایم او کو بھیجیں' },
   sqWhy: { en: 'Reason', ur: 'وجہ' }, sqTransOut: { en: 'Transferred out', ur: 'تبادلہ ہو گیا' }, sqRetired: { en: 'Retired', ur: 'ریٹائر' }, sqResigned: { en: 'Resigned', ur: 'استعفیٰ' },
   sqOther: { en: 'Other', ur: 'دیگر' }, sqTransIn: { en: 'Transferred in', ur: 'تبادلہ ہو کر آیا' }, sqNewAppt: { en: 'New appointment', ur: 'نئی تقرری' },
-  sqPending: { en: 'Waiting for AEO', ur: 'اے ای او کے انتظار میں' }, sqApproved: { en: 'Approved', ur: 'منظور' }, sqRejected: { en: 'Rejected', ur: 'مسترد' },
+  sqPending: { en: 'Waiting for CMO', ur: 'سی ایم او کے انتظار میں' }, sqApproved: { en: 'Approved', ur: 'منظور' }, sqRejected: { en: 'Rejected', ur: 'مسترد' },
   sqMyReq: { en: 'My requests', ur: 'میری درخواستیں' }, sqAdd: { en: 'Add teacher', ur: 'استاد شامل کریں' }, sqRemoveT: { en: 'Remove teacher', ur: 'استاد ہٹائیں' },
   sqApprove: { en: 'Approve', ur: 'منظور کریں' }, sqReject: { en: 'Reject', ur: 'مسترد کریں' }, sqNone: { en: 'No requests.', ur: 'کوئی درخواست نہیں۔' },
-  sqSent: { en: '✓ Request sent to the AEO.', ur: '✓ درخواست اے ای او کو بھیج دی گئی۔' }, sqDone: { en: '✓ Done.', ur: '✓ ہو گیا۔' },
+  sqSent: { en: '✓ Request sent to the CMO.', ur: '✓ درخواست سی ایم او کو بھیج دی گئی۔' }, sqDone: { en: '✓ Done.', ur: '✓ ہو گیا۔' },
   sqEnrolHint: { en: 'Added. Now enrol this teacher\'s face under "Enrol faces".', ur: 'شامل ہو گیا۔ اب "چہرے رجسٹر کریں" میں اس استاد کا چہرہ رجسٹر کریں۔' },
   sqRecent: { en: 'Recently decided', ur: 'حالیہ فیصلے' }, sqNeedName: { en: 'Enter the teacher name.', ur: 'استاد کا نام لکھیں۔' },
   monthlyTile: { en: 'Monthly summary', ur: 'ماہانہ خلاصہ' }, month: { en: 'Month', ur: 'مہینہ' }, workDays: { en: 'Working days', ur: 'کام کے دن' },
@@ -169,25 +178,25 @@ const D = {
   h_sports: { en: 'Sports', ur: 'کھیل' }, h_furn: { en: 'Furniture', ur: 'فرنیچر' }, h_other: { en: 'Other', ur: 'دیگر' },
   fNsbHint: { en: 'Non-Salary Budget received from the department', ur: 'محکمے سے موصول ہونے والا نان سیلری بجٹ' },
   fFtfHint: { en: 'School fee collected from the students', ur: 'طلبہ سے وصول کی گئی سکول فیس' },
-  roleGuest: { en: 'Guest AEO', ur: 'مہمان AEO' }, guestCode: { en: 'Guest code (e.g. G01)', ur: 'مہمان کوڈ (مثلاً G01)' },
-  gsTitle: { en: 'Guest AEO logins', ur: 'مہمان AEO لاگ اِن' }, gsHint: { en: 'For a test AEO. Gets a code and PIN, works like the AEO login without the authenticator. Cannot change security settings, clean photos or make other guests. You can block it any time.', ur: 'ٹیسٹ والے AEO کے لیے۔ کوڈ اور پن ملتا ہے، AEO کی طرح چلتا ہے مگر آتھنٹیکیٹر کے بغیر۔ سیکیورٹی بدل، تصویریں صاف یا دوسرا مہمان نہیں بنا سکتا۔ آپ کسی وقت بند کر سکتے ہیں۔' },
+  roleGuest: { en: 'Guest CMO', ur: 'مہمان CMO' }, guestCode: { en: 'Guest code (e.g. G01)', ur: 'مہمان کوڈ (مثلاً G01)' },
+  gsTitle: { en: 'Guest CMO logins', ur: 'مہمان CMO لاگ اِن' }, gsHint: { en: 'For a test CMO. Gets a code and PIN, works like the CMO login without the authenticator. Cannot change security settings, clean photos or make other guests. You can block it any time.', ur: 'ٹیسٹ والے CMO کے لیے۔ کوڈ اور پن ملتا ہے، CMO کی طرح چلتا ہے مگر آتھنٹیکیٹر کے بغیر۔ سیکیورٹی بدل، تصویریں صاف یا دوسرا مہمان نہیں بنا سکتا۔ آپ کسی وقت بند کر سکتے ہیں۔' },
   gsName: { en: 'Enter the guest\'s name.', ur: 'مہمان کا نام لکھیں۔' }, gsNamePh: { en: 'Guest name', ur: 'مہمان کا نام' }, gsMake: { en: 'Make guest login', ur: 'مہمان لاگ اِن بنائیں' },
   signInAs: { en: 'Sign in as', ur: 'بطور سائن ان' }, username: { en: 'Username', ur: 'یوزر نیم' }, password: { en: 'Password', ur: 'پاس ورڈ' }, password2: { en: 'Confirm password', ur: 'پاس ورڈ دوبارہ' },
-  createAccount: { en: 'Create account', ur: 'اکاؤنٹ بنائیں' }, createHint: { en: 'First time: choose a username and password for the AEO account.', ur: 'پہلی بار: AEO اکاؤنٹ کے لیے یوزر نیم اور پاس ورڈ چنیں۔' },
+  createAccount: { en: 'Create account', ur: 'اکاؤنٹ بنائیں' }, createHint: { en: 'First time: choose a username and password for the CMO account.', ur: 'پہلی بار: CMO اکاؤنٹ کے لیے یوزر نیم اور پاس ورڈ چنیں۔' },
   pwShort: { en: 'Password needs at least 8 characters.', ur: 'پاس ورڈ کم از کم 8 حروف کا ہو۔' }, pwMismatch: { en: 'The two passwords do not match.', ur: 'دونوں پاس ورڈ ایک جیسے نہیں۔' },
   accountCreated: { en: '✓ Account created', ur: '✓ اکاؤنٹ بن گیا' }, recSaved: { en: 'I have written it down. Continue', ur: 'میں نے لکھ لیا۔ آگے چلیں' },
   gateTitle: { en: 'Link your authenticator', ur: 'آتھنٹیکیٹر جوڑیں' }, gateHint: { en: 'Scan the QR with Google Authenticator and enter the 6-digit code. From the next sign-in the code is asked together with your password.', ur: 'گوگل آتھنٹیکیٹر سے QR سکین کریں اور 6 ہندسوں کا کوڈ لکھیں۔ اگلی بار پاس ورڈ کے ساتھ یہ کوڈ بھی مانگا جائے گا۔' },
-  acTitle: { en: 'AEO username and password', ur: 'AEO یوزر نیم اور پاس ورڈ' }, acSave: { en: 'Save changes', ur: 'تبدیلی محفوظ کریں' }, acNew: { en: 'New password (leave empty to keep)', ur: 'نیا پاس ورڈ (نہ بدلنا ہو تو خالی چھوڑیں)' }, acDone: { en: '✓ Saved', ur: '✓ محفوظ ہو گیا' },
+  acTitle: { en: 'CMO username and password', ur: 'CMO یوزر نیم اور پاس ورڈ' }, acSave: { en: 'Save changes', ur: 'تبدیلی محفوظ کریں' }, acNew: { en: 'New password (leave empty to keep)', ur: 'نیا پاس ورڈ (نہ بدلنا ہو تو خالی چھوڑیں)' }, acDone: { en: '✓ Saved', ur: '✓ محفوظ ہو گیا' },
 } as const;
 export type Key = keyof typeof D;
 
-let current: Lang = (localStorage.getItem('lang') as Lang) || 'ur';
+let current: Lang = (store.getItem('lang') as Lang) || 'ur';
 const subs = new Set<() => void>();
 function apply() { document.documentElement.lang = current; document.documentElement.dir = current === 'ur' ? 'rtl' : 'ltr'; }
 apply();
-export function setLang(l: Lang) { current = l; localStorage.setItem('lang', l); apply(); subs.forEach((f) => f()); }
+export function setLang(l: Lang) { current = l; store.setItem('lang', l); apply(); subs.forEach((f) => f()); }
 export function useT() {
   const [, tick] = useState(0);
   useEffect(() => { const f = () => tick((n) => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
-  return { lang: current, t: (k: Key) => D[k][current] };
+  return { lang: current, t: (k: Key) => roleWords(D[k][current]) };
 }

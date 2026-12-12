@@ -4,6 +4,7 @@ import { queueRecord } from '../sync';
 import { call } from '../api';
 import { useT } from '../i18n';
 import { Conn } from '../conn';
+import { parseSchoolList, profileFor, ListedSchool } from '../schoolList';
 
 interface Parsed { file: string; p: CensusProfile; extra: string | null; ok: boolean; blocked?: string }
 
@@ -11,6 +12,22 @@ export function ImportScreen({ conn }: { conn: Conn }) {
   const { t } = useT();
   const [items, setItems] = useState<Parsed[]>([]);
   const [done, setDone] = useState(0);
+  const [paste, setPaste] = useState((import.meta.env.VITE_SCHOOLS as string | undefined)?.replace(/\\n/g, '\n') ?? '');
+  const [list, setList] = useState<ListedSchool[]>([]), [warn, setWarn] = useState<string[]>([]), [busy, setBusy] = useState('');
+
+  function readList() { const r = parseSchoolList(paste); setList(r.schools); setWarn(r.warnings); }
+  async function importList() {
+    let n = 0;
+    for (const sc of list) {
+      setBusy(`${n + 1} / ${list.length}`);
+      if (conn.online && conn.token && conn.url) { try { await call(conn.url, { action: 'school.provision', token: conn.token, emis: sc.emis, name: sc.name }, 60000); } catch { /* the first sync will retry it */ } }
+      await queueRecord(sc.emis, 'Schools', 'profile', profileFor(sc));
+      n++;
+    }
+    setBusy(''); setList([]); setPaste(''); setDone(n);
+    conn.flash(t('imported') + ': ' + n);
+    void conn.sync();
+  }
 
   async function pick(files: FileList | null) {
     if (!files) return;
@@ -45,6 +62,17 @@ export function ImportScreen({ conn }: { conn: Conn }) {
         <b>{t('chooseFiles')}</b>
         <input type="file" accept=".html,text/html" multiple onChange={(e) => pick(e.target.files)} />
       </label>
+      <div className="card flex flex-col gap-2">
+        <b>{t('listTitle')}</b>
+        <div className="text-sm text-[#4b5b53]">{t('listHint')}</div>
+        <textarea className="field" rows={5} dir="ltr" value={paste} onChange={(e) => { setPaste(e.target.value); setList([]); }} aria-label={t('listTitle')} />
+        <button className="btn-ghost" onClick={readList} disabled={!paste.trim()}>{t('listRead')}</button>
+        {warn.map((w, i) => <div key={i} className="text-sm text-warn">⚠ {w}</div>)}
+        {list.length > 0 && <>
+          <div className="text-sm">{t('listFound')}: <b>{list.length}</b> · {list.slice(0, 3).map((x) => x.name).join(', ')}…</div>
+          <button className="btn" onClick={importList} disabled={!!busy}>{busy || `${t('importSelected')} (${list.length})`}</button>
+        </>}
+      </div>
       {items.map((it, i) => {
         const s = summarise(it.p);
         return (

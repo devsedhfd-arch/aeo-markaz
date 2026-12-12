@@ -1,22 +1,24 @@
+import { store } from '../store';
 import { useEffect, useState } from 'react';
+import { pinsCsv } from '../schoolList';
 import QRCode from 'qrcode';
 import { call, EXPECTED_SERVER_MAJOR_MINOR, sessionOf } from '../api';
 import { db } from '../db';
 import { useLiveQuery } from '../live';
 import { versionProblem } from '../messages';
-import { useT } from '../i18n';
+import { useT, roleWords } from '../i18n';
 import { Conn } from '../conn';
 
-type RoleKey = 'head' | 'teacher' | 'aeo' | 'guest';
+type RoleKey = 'head' | 'teacher' | 'aeo';
 
 export function LoginPage({ conn }: { conn: Conn }) {
   const { t, lang } = useT();
   const url = conn.url;
-  const saved = localStorage.getItem('role') ?? '';
-  const [role, setRole] = useState<RoleKey>((['head', 'teacher', 'aeo', 'guest'].includes(saved) ? saved : 'head') as RoleKey);
-  const [tid, setTid] = useState(localStorage.getItem('tid') ?? '');
-  const [user, setUser] = useState(localStorage.getItem('aeoUser') ?? ''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [code, setCode] = useState('');
-  const [emis, setEmis] = useState(localStorage.getItem('emis') ?? ''), [pin, setPin] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const saved = store.getItem('role') ?? '';
+  const [role, setRole] = useState<RoleKey>((['head', 'teacher', 'aeo'].includes(saved) ? saved : 'head') as RoleKey);
+  const [tid, setTid] = useState(store.getItem('tid') ?? '');
+  const [user, setUser] = useState(store.getItem('aeoUser') ?? ''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [code, setCode] = useState('');
+  const [emis, setEmis] = useState(store.getItem('emis') ?? ''), [pin, setPin] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const [totpOn, setTotpOn] = useState(false), [setUp, setSetUp] = useState(true), [rec, setRec] = useState('');
   useEffect(() => {
     if (!url || !conn.online) return;
@@ -39,17 +41,15 @@ export function LoginPage({ conn }: { conn: Conn }) {
         token = r.token; setRec(r.recoveryCode);
       } else if (role === 'aeo') {
         token = (await call<{ token: string }>(url, { action: 'auth.login', username: user.trim(), password: pw, ...(p.totp ? { code: code.trim() } : {}) })).token;
-      } else if (role === 'guest') {
-        token = (await call<{ token: string }>(url, { action: 'auth.guestLogin', code: tid.trim().toUpperCase(), pin: pin.trim() })).token;
       } else if (role === 'teacher') {
         token = (await call<{ token: string }>(url, { action: 'auth.teacherLogin', emis: emis.trim(), tid: tid.trim().toUpperCase(), pin: pin.trim() })).token;
       } else {
         token = (await call<{ token: string }>(url, { action: 'auth.headLogin', emis: emis.trim(), pin: pin.trim() })).token;
       }
-      localStorage.setItem('role', role);
-      if (role === 'head' || role === 'teacher') localStorage.setItem('emis', emis.trim());
-      if (role === 'teacher' || role === 'guest') localStorage.setItem('tid', tid.trim().toUpperCase());
-      if (role === 'aeo') localStorage.setItem('aeoUser', user.trim());
+      store.setItem('role', role);
+      if (role === 'head' || role === 'teacher') store.setItem('emis', emis.trim());
+      if (role === 'teacher') store.setItem('tid', tid.trim().toUpperCase());
+      if (role === 'aeo') store.setItem('aeoUser', user.trim());
       if (role === 'aeo' && p.setUp === false) { setPendingRec(token); return; }
       await conn.saveAuth(url, token); setPw(''); setPw2(''); setCode(''); setPin('');
     } catch (e) { setMsg(conn.friendlyErr(e)); } finally { setBusy(false); }
@@ -70,12 +70,12 @@ export function LoginPage({ conn }: { conn: Conn }) {
       <label className="text-sm font-semibold">{t('signInAs')}
         <select aria-label={t('signInAs')} className="field mt-1 w-full" value={role} onChange={(e) => pick(e.target.value as RoleKey)}>
           <option value="head">{t('roleHead')}</option><option value="teacher">{t('roleTeacher')}</option>
-          <option value="aeo">AEO</option><option value="guest">{t('roleGuest')}</option>
+          <option value="aeo">{roleWords("CMO")}</option>
         </select>
       </label>
       {creating && <div className="text-sm text-[#4b5b53]">{t('createHint')}</div>}
       {(role === 'head' || role === 'teacher') && <input aria-label="School code" className="field" inputMode="numeric" autoComplete="username" placeholder={t('schoolCode')} value={emis} onChange={(e) => setEmis(e.target.value)} />}
-      {(role === 'teacher' || role === 'guest') && <input aria-label={role === 'guest' ? 'Guest code' : 'Teacher code'} className="field" autoCapitalize="characters" placeholder={role === 'guest' ? t('guestCode') : t('teacherCode')} value={tid} onChange={(e) => setTid(e.target.value)} />}
+      {role === 'teacher' && <input aria-label="Teacher code" className="field" autoCapitalize="characters" placeholder={t('teacherCode')} value={tid} onChange={(e) => setTid(e.target.value)} />}
       {role === 'aeo' ? (<>
         <input aria-label="Username" className="field" autoCapitalize="none" autoComplete="username" placeholder={t('username')} value={user} onChange={(e) => setUser(e.target.value)} />
         <input aria-label="Password" className="field" type="password" autoComplete={creating ? 'new-password' : 'current-password'} placeholder={t('password')} value={pw} onChange={(e) => setPw(e.target.value)} />
@@ -123,6 +123,22 @@ export function PinMaker({ conn }: { conn: Conn }) {
     try { const r = await call<{ pin: string }>(conn.url, { action: 'head.issue', token: conn.token, emis: chosen }); setPin(r.pin); }
     catch (e) { setErr(conn.friendlyErr(e)); }
   }
+  const [all, setAll] = useState<{ emis: string; name: string; pin: string }[]>([]), [prog, setProg] = useState(''), [sure, setSure] = useState(false);
+  async function makeAll() {
+    if (!sure) { setSure(true); return; }
+    setSure(false); setErr(''); setAll([]);
+    const out: { emis: string; name: string; pin: string }[] = [];
+    for (const [i, sc] of schools.entries()) {
+      setProg(`${i + 1} / ${schools.length}`);
+      try { const r = await call<{ pin: string }>(conn.url, { action: 'head.issue', token: conn.token, emis: sc.emis }, 60000); out.push({ ...sc, pin: r.pin }); setAll([...out]); }
+      catch (e) { setErr(sc.name + ': ' + conn.friendlyErr(e)); break; }
+    }
+    setProg('');
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([pinsCsv(all)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'school-pins.csv'; a.click(); URL.revokeObjectURL(url);
+  }
   if (!schools.length) return null;
   return (
     <div className="border-t border-line pt-3 flex flex-col gap-2">
@@ -132,6 +148,8 @@ export function PinMaker({ conn }: { conn: Conn }) {
       </select>
       <button className="btn-ghost" onClick={make}>{t('makePinBtn')}</button>
       {pin && <div role="status" className="text-sm">{t('pinIs')} <b className="text-2xl tracking-widest">{pin}</b></div>}
+      <button className="btn-ghost" onClick={makeAll} disabled={!!prog}>{prog || (sure ? t('pinAllSure') : t('pinAll'))}</button>
+      {all.length > 0 && <button className="btn" onClick={download}>{t('pinCsv')} ({all.length})</button>}
       {err && <div role="alert" className="text-warn text-sm">{err}</div>}
     </div>
   );

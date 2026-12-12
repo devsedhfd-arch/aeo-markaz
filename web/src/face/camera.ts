@@ -1,9 +1,10 @@
+import { store } from '../store';
 /** The live camera needs a secure address (https or localhost). Without it the app takes a photo and scans that instead. */
 export const canLive = () => !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
 
 export type Facing = 'user' | 'environment';
-export const savedFacing = (): Facing => { try { return localStorage.getItem('camFacing') === 'environment' ? 'environment' : 'user'; } catch { return 'user'; } };
-export const saveFacing = (f: Facing) => { try { localStorage.setItem('camFacing', f); } catch { /* ignore */ } };
+export const savedFacing = (): Facing => { try { return store.getItem('camFacing') === 'environment' ? 'environment' : 'user'; } catch { return 'user'; } };
+export const saveFacing = (f: Facing) => { try { store.setItem('camFacing', f); } catch { /* ignore */ } };
 
 export async function startCamera(video: HTMLVideoElement, facing: Facing = 'user'): Promise<MediaStream> {
   const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });

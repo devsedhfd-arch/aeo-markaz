@@ -1,3 +1,4 @@
+import { store } from '../store';
 import { useEffect, useRef, useState } from 'react';
 import { call, deviceId, sessionOf, shortId } from '../api';
 import { db, getMeta, setMeta } from '../db';
@@ -51,7 +52,7 @@ function HeadCheckin({ conn, emis }: { conn: Conn; emis: string }) {
   const { t } = useT();
   const id = deviceId();
   const [status, setStatus] = useState<DevStatus>('none'), [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const [lateAfter, setLateAfter] = useState(localStorage.getItem('lateAfter') || '08:00');
+  const [lateAfter, setLateAfter] = useState(store.getItem('lateAfter') || '08:00');
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const day = localDay();
@@ -107,7 +108,7 @@ function HeadCheckin({ conn, emis }: { conn: Conn; emis: string }) {
   return (
     <div className="card">
       <label className="flex items-center justify-between gap-3 min-w-0">{t('lateAfter')}
-        <input type="time" className="field min-w-0 w-36 shrink" value={lateAfter} onChange={(e) => { setLateAfter(e.target.value); localStorage.setItem('lateAfter', e.target.value); }} />
+        <input type="time" className="field min-w-0 w-36 shrink" value={lateAfter} onChange={(e) => { setLateAfter(e.target.value); store.setItem('lateAfter', e.target.value); }} />
       </label>
       <input ref={file} type="file" accept="image/*" capture="user" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ''; }} />
       {err && <div role="alert" className="text-warn text-sm">{err}</div>}

@@ -1,4 +1,5 @@
 import { ApiFailure } from './api';
+import { roleWords } from './store';
 
 export type Lang = 'en' | 'ur';
 const M: Record<string, { en: string; ur: string }> = {
@@ -11,15 +12,15 @@ const M: Record<string, { en: string; ur: string }> = {
   forbidden: { en: 'You do not have permission for this.', ur: 'آپ کو اس کی اجازت نہیں ہے۔' },
   notfound: { en: 'Not found.', ur: 'نہیں ملا۔' },
   toolarge: { en: 'The photo is too large. Take it again closer or in better light.', ur: 'تصویر بہت بڑی ہے۔ دوبارہ لیں۔' },
-  badresponse: { en: 'The server sent an unreadable reply. Tell your AEO.', ur: 'سرور کا جواب سمجھ نہیں آیا۔ اپنے اے ای او کو بتائیں۔' },
-  setup: { en: 'This markaz is not set up yet. Tell your AEO.', ur: 'یہ مرکز ابھی تیار نہیں۔ اپنے اے ای او کو بتائیں۔' },
+  badresponse: { en: 'The server sent an unreadable reply. Tell your CMO.', ur: 'سرور کا جواب سمجھ نہیں آیا۔ اپنے سی ایم او کو بتائیں۔' },
+  setup: { en: 'This markaz is not set up yet. Tell your CMO.', ur: 'یہ مرکز ابھی تیار نہیں۔ اپنے سی ایم او کو بتائیں۔' },
   error: { en: 'Something went wrong on the server.', ur: 'سرور پر کوئی خرابی ہوئی۔' },
 };
 
-/** A message a head can act on. Unexpected errors carry a short reference the AEO can look up in the logs. */
+/** A message a head can act on. Unexpected errors carry a short reference the CMO can look up in the logs. */
 export function friendly(e: unknown, lang: Lang = 'en'): string {
   const f = e instanceof ApiFailure ? e : new ApiFailure('error', String(e));
-  const base = (M[f.code] ?? M.error)[lang];
+  const base = roleWords((M[f.code] ?? M.error)[lang]);
   return f.ref ? `${base} (${lang === 'ur' ? 'حوالہ' : 'ref'} ${f.ref})` : base;
 }
 

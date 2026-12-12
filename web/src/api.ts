@@ -1,8 +1,14 @@
+import { store } from './store';
 export class ApiFailure extends Error {
   constructor(public code: string, message: string, public ref?: string) { super(message); }
 }
 /** The Apps Script web app of this markaz. It is not a secret: every call still needs a sign-in. Change it only if the backend is deployed again from scratch. */
-export const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwzqAqokvl4I5RwVf_f5fo9AgPvf-BWPU7Mho0QDFVxXhTCG__HZgwtG5TfFoxK1ZHtIA/exec';
+/** The script URL from a setup link such as ?s=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2F...%2Fexec, or null. Only Apps Script web app URLs are accepted. */
+export function setupLinkUrl(search: string): string | null {
+  const v = new URLSearchParams(search).get('s');
+  return v && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(v) ? v : null;
+}
+export const DEFAULT_URL = (import.meta.env.VITE_SCRIPT_URL as string | undefined) || 'https://script.google.com/macros/s/AKfycbwzqAqokvl4I5RwVf_f5fo9AgPvf-BWPU7Mho0QDFVxXhTCG__HZgwtG5TfFoxK1ZHtIA/exec';
 export const TIMEOUT_MS = 40_000;
 export const EXPECTED_SERVER_MAJOR_MINOR = '0.7';
 
@@ -35,10 +41,10 @@ export function sessionOf(token: string): { role: 'aeo' | 'head' | 'teacher'; em
 
 /** A random id for this phone, made once and kept. The AEO approves this id. */
 export function deviceId(): string {
-  let id = localStorage.getItem('deviceId') ?? '';
+  let id = store.getItem('deviceId') ?? '';
   if (!/^[a-f0-9]{32}$/.test(id)) {
     id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-    localStorage.setItem('deviceId', id);
+    store.setItem('deviceId', id);
   }
   return id;
 }
@@ -47,9 +53,9 @@ export function deviceId(): string {
 export async function protectDeviceId(): Promise<void> {
   try {
     const { db } = await import('./db');
-    const have = localStorage.getItem('deviceId') ?? '';
+    const have = store.getItem('deviceId') ?? '';
     const saved = (await db.meta.get('deviceId'))?.v as string | undefined;
-    if (!/^[a-f0-9]{32}$/.test(have) && saved && /^[a-f0-9]{32}$/.test(saved)) localStorage.setItem('deviceId', saved);
+    if (!/^[a-f0-9]{32}$/.test(have) && saved && /^[a-f0-9]{32}$/.test(saved)) store.setItem('deviceId', saved);
     await db.meta.put({ k: 'deviceId', v: deviceId() });
     await navigator.storage?.persist?.();
   } catch { /* best effort */ }

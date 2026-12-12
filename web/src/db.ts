@@ -16,7 +16,7 @@ class AppDb extends Dexie {
   records!: Table<RecordRow, string>;
   meta!: Table<Meta, string>;
   constructor() {
-    super('aeo-markaz');
+    super((import.meta.env.VITE_DB as string | undefined) || 'aeo-markaz');
     this.version(1).stores({ outbox: '++id, kind', records: 'id, table, key', meta: 'k' });
   }
 }

@@ -1,15 +1,16 @@
+import { store } from './store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getMeta, setMeta, db } from './db';
 import { syncNow } from './sync';
 import { useLiveQuery } from './live';
 import { friendly } from './messages';
-import { DEFAULT_URL, sessionOf } from './api';
+import { DEFAULT_URL, sessionOf, setupLinkUrl } from './api';
 import { useT } from './i18n';
 
 export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** How often an idle app checks for news. Two minutes; a test can shorten it with localStorage idlePollMs. */
-const IDLE_MS = Number(localStorage.getItem('idlePollMs')) || 120_000;
+const IDLE_MS = Number(store.getItem('idlePollMs')) || 120_000;
 
 /**
  * One place that owns connection state. It sends and receives by itself: right after a save, when the phone comes
@@ -30,7 +31,16 @@ export function useConn() {
   }, []);
 
   useEffect(() => {
-    (async () => { setUrl((await getMeta('url', '')) || DEFAULT_URL); setToken(await getMeta('token', '')); })();
+    (async () => {
+      let u = (await getMeta('url', '')) || DEFAULT_URL; const tk = await getMeta('token', '');
+      // A setup link (?s=<script URL>) points this phone at another AEO's backend. Only while signed out, so no data mixes.
+      const link = setupLinkUrl(location.search);
+      if (link) {
+        if (!tk) { u = link; await setMeta('url', u); } else if (link !== u) setTimeout(() => flash(t('setupLinkSignOut')), 800);
+        history.replaceState(null, '', location.pathname + location.hash);
+      }
+      setUrl(u); setToken(tk);
+    })();
     const on = () => setOnline(true), off = () => setOnline(false);
     addEventListener('online', on); addEventListener('offline', off);
     return () => { removeEventListener('online', on); removeEventListener('offline', off); };

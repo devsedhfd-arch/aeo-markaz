@@ -1,4 +1,4 @@
-import { call, ApiFailure } from './api';
+import { call, ApiFailure, sessionOf } from './api';
 import { friendly } from './messages';
 import { db, getMeta, setMeta } from './db';
 
@@ -39,7 +39,10 @@ export async function syncNow(c: Conn): Promise<SyncReport> {
   const t0 = performance.now();
   const rep: SyncReport = { pushed: 0, photos: 0, pulled: 0, dropped: 0, ms: 0 };
   try {
+    // A read-only (DMO) login never sends anything; it only pulls.
+    const readOnly = !!sessionOf(c.token)?.ro;
     for (;;) {
+      if (readOnly) break;
       const ops = await db.outbox.where('kind').equals('op').limit(BATCH).toArray();
       if (!ops.length) break;
       try {
@@ -52,6 +55,7 @@ export async function syncNow(c: Conn): Promise<SyncReport> {
       await db.outbox.bulkDelete(ops.map((o) => o.id!));
     }
     for (;;) {
+      if (readOnly) break;
       const p = await db.outbox.where('kind').equals('photo').first();
       if (!p) break;
       try {

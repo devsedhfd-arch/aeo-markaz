@@ -34,7 +34,7 @@ export function App() {
     addEventListener('popstate', f); return () => removeEventListener('popstate', f);
   }, []);
   const signOut = async () => { await conn.saveAuth(conn.url, ''); setPage('home'); };
-  const role = sessionOf(conn.token)?.role, isAeo = role === 'aeo', isHead = role === 'head';
+  const role = sessionOf(conn.token)?.role, isAeo = role === 'aeo', isHead = role === 'head', ro = !!sessionOf(conn.token)?.ro;
 
   return (
     <div className={`${signedIn && isAeo && page === 'presence' ? 'max-w-4xl' : 'max-w-xl'} mx-auto min-h-screen flex flex-col`}>
@@ -71,12 +71,12 @@ export function App() {
             {page === 'studentAtt' && role !== 'teacher' && <StudentAttendance conn={conn} />}
             {page === 'monthly' && role !== 'teacher' && <MonthlySummary conn={conn} />}
             {page === 'staff' && isHead && <StaffManage conn={conn} />}
-            {page === 'staffReq' && isAeo && <StaffInbox conn={conn} go={go} />}
-            {page === 'checkin' && role !== 'teacher' && <CheckinScreen conn={conn} />}
+            {page === 'staffReq' && isAeo && !ro && <StaffInbox conn={conn} go={go} />}
+            {page === 'checkin' && role !== 'teacher' && !ro && <CheckinScreen conn={conn} />}
             {page === 'scan' && isHead && <FaceScan conn={conn} go={go} />}
-            {page === 'enrol' && isAeo && <FaceEnrol conn={conn} />}
-            {page === 'import' && isAeo && <ImportScreen conn={conn} />}
-            {page === 'settings' && isAeo && <Settings conn={conn} />}
+            {page === 'enrol' && isAeo && !ro && <FaceEnrol conn={conn} />}
+            {page === 'import' && isAeo && !ro && <ImportScreen conn={conn} />}
+            {page === 'settings' && isAeo && !ro && <Settings conn={conn} />}
           </LinkGate>
         )}
       </main>

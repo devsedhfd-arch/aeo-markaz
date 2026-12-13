@@ -4,6 +4,7 @@ import { db } from '../db';
 import { useLiveQuery } from '../live';
 import { Key, useT } from '../i18n';
 import { Conn, localDay } from '../conn';
+import { gb, useUsage } from '../storage';
 
 export type Page = 'home' | 'overview' | 'presence' | 'checkin' | 'scan' | 'enrol' | 'import' | 'settings' | 'studentAtt' | 'staff' | 'staffReq' | 'monthly' | 'students' | 'tests' | 'tlogins' | 'finance';
 
@@ -25,6 +26,7 @@ export function Home({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
   const rows = useLiveQuery(() => db.records.toArray(), []);
   const isAeo = s?.role === 'aeo';
   const isTeacher = s?.role === 'teacher';
+  const usage = useUsage(conn, isAeo);
   const [totpOn, setTotpOn] = useState(true);
   useEffect(() => { if (isAeo) call<{ totp?: boolean }>(conn.url, { action: 'ping' }, 15000).then((p) => setTotpOn(!!p.totp)).catch(() => undefined); }, [isAeo, conn.url]);
 
@@ -49,6 +51,11 @@ export function Home({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
         <div className="text-lg font-bold">{isAeo ? t('welcomeAeo') : school ?? s?.emis}</div>
         {!isAeo && <div className="text-sm text-[#4b5b53]">{t('roleHead')} · {s?.emis}</div>}
       </div>
+      {isAeo && usage && usage.level !== 'ok' && (
+        <button className="card !bg-[#FFF7E6] !border-warn text-start" onClick={() => go('settings')}>
+          <b className="text-warn">{gb(usage.used)} / {gb(usage.cap)} GB</b> <span className="text-sm">{usage.level === 'urgent' ? t('stUrgent') : t('stWarn')}</span>
+        </button>
+      )}
       {isAeo && !totpOn && (
         <button className="card !bg-[#FFF7E6] !border-warn text-start" onClick={() => go('settings')}>
           <b className="text-warn">{t('secure')}</b><span className="text-sm">{t('secureHint')}</span>

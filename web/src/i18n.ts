@@ -181,6 +181,7 @@ const D = {
   h_sports: { en: 'Sports', ur: 'کھیل' }, h_furn: { en: 'Furniture', ur: 'فرنیچر' }, h_other: { en: 'Other', ur: 'دیگر' },
   fNsbHint: { en: 'Non-Salary Budget received from the department', ur: 'محکمے سے موصول ہونے والا نان سیلری بجٹ' },
   fFtfHint: { en: 'School fee collected from the students', ur: 'طلبہ سے وصول کی گئی سکول فیس' },
+  gateSkip: { en: 'Skip for now (test only)', ur: 'ابھی چھوڑ دیں (صرف ٹیسٹ کے لیے)' },
   roleDmo: { en: 'DMO (reports only)', ur: 'ڈی ایم او (صرف رپورٹس)' }, dmoCode: { en: 'DMO code (e.g. D01)', ur: 'ڈی ایم او کوڈ (مثلاً D01)' },
   dmoTitle: { en: 'DMO login (reports only)', ur: 'ڈی ایم او لاگ اِن (صرف رپورٹس)' }, dmoHint: { en: 'Gives the DMO a code and PIN. The DMO can only see reports and cannot change anything.', ur: 'ڈی ایم او کو کوڈ اور پن ملتا ہے۔ وہ صرف رپورٹس دیکھ سکتا ہے، کچھ تبدیل نہیں کر سکتا۔' },
   dmoMake: { en: 'Make DMO login', ur: 'ڈی ایم او لاگ اِن بنائیں' }, dmoRevoke: { en: 'Block', ur: 'بند کریں' }, dmoNew: { en: 'Code and PIN (shown once)', ur: 'کوڈ اور پن (صرف ایک بار نظر آئے گا)' }, dmoNamePh: { en: 'DMO name', ur: 'ڈی ایم او کا نام' },

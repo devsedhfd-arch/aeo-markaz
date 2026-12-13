@@ -74,7 +74,7 @@ export function App() {
             {page === 'staffReq' && isAeo && !ro && <StaffInbox conn={conn} go={go} />}
             {page === 'checkin' && role !== 'teacher' && !ro && <CheckinScreen conn={conn} />}
             {page === 'scan' && isHead && <FaceScan conn={conn} go={go} />}
-            {page === 'enrol' && isAeo && !ro && <FaceEnrol conn={conn} />}
+            {page === 'enrol' && (isAeo || isHead) && !ro && <FaceEnrol conn={conn} />}
             {page === 'import' && isAeo && !ro && <ImportScreen conn={conn} />}
             {page === 'settings' && isAeo && !ro && <Settings conn={conn} />}
           </LinkGate>

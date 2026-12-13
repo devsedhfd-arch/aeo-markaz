@@ -31,11 +31,11 @@ export async function call<T>(url: string, body: Record<string, unknown>, timeou
 }
 
 /** Reads the role and school from a token for display only. The server checks the signature on every call. */
-export function sessionOf(token: string): { role: 'aeo' | 'head' | 'teacher'; emis: string | null; tid?: string; cls?: string[]; guest?: boolean } | null {
+export function sessionOf(token: string): { role: 'aeo' | 'head' | 'teacher'; emis: string | null; tid?: string; cls?: string[]; guest?: boolean; ro?: boolean } | null {
   try {
     const b = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
     const j = JSON.parse(decodeURIComponent(escape(atob(b + '='.repeat((4 - (b.length % 4)) % 4)))));
-    return j && (j.role === 'aeo' || j.role === 'head' || j.role === 'teacher') ? { role: j.role, emis: j.emis ?? null, tid: j.tid, cls: j.cls, ...(j.guest ? { guest: true } : {}) } : null;
+    return j && (j.role === 'aeo' || j.role === 'head' || j.role === 'teacher') ? { role: j.role, emis: j.emis ?? null, tid: j.tid, cls: j.cls, ...(j.guest ? { guest: true } : {}), ...(j.ro ? { ro: true } : {}) } : null;
   } catch { return null; }
 }
 

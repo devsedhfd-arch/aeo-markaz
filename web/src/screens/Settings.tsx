@@ -4,6 +4,7 @@ import { call, sessionOf } from '../api';
 import { useT } from '../i18n';
 import { Conn } from '../conn';
 import { PinMaker, TotpSetup } from './Account';
+import { gb, useUsage } from '../storage';
 
 /** AEO only: sync, linking the authenticator app, and PINs for school heads. */
 export function Settings({ conn }: { conn: Conn }) {
@@ -28,6 +29,8 @@ export function Settings({ conn }: { conn: Conn }) {
 /** Check-in photos fill the AEO's Drive. This trashes the old ones; the attendance records stay. Never newer than 7 days. */
 function PhotoCleanup({ conn }: { conn: Conn }) {
   const { t } = useT();
+  const [tick, setTick] = useState(0);
+  const usage = useUsage(conn, true, tick);
   const [days, setDays] = useState(30), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [res, setRes] = useState(''), [err, setErr] = useState('');
   async function run() {
     setBusy(true); setErr(''); setRes('');
@@ -38,12 +41,19 @@ function PhotoCleanup({ conn }: { conn: Conn }) {
         folders += r.folders; files += r.files;
         if (!r.more) break;
       }
-      setRes(`${folders} / ${files} · ${t('psDone')}`);
+      setRes(`${folders} / ${files} · ${t('psDone')}`); setTick((x) => x + 1);
     } catch (e) { setErr(conn.friendlyErr(e)); } finally { setBusy(false); setSure(false); }
   }
   return (
     <div className="border-t border-line pt-3 flex flex-col gap-2">
       <b>{t('psTitle')}</b>
+      {usage && (
+        <div className="flex flex-col gap-1">
+          <div className="text-sm">{t('stUsed')}: <b>{gb(usage.used)} GB</b> {t('stOf')} {gb(usage.cap)} GB</div>
+          <div className="h-2 rounded bg-line overflow-hidden"><div className={usage.level === 'ok' ? 'h-2 bg-brand' : 'h-2 bg-warn'} style={{ width: Math.min(100, (usage.used / usage.cap) * 100) + '%' }} /></div>
+          {usage.level !== 'ok' && <div role="alert" className="text-sm text-warn font-semibold">{usage.level === 'urgent' ? t('stUrgent') : t('stWarn')}</div>}
+        </div>
+      )}
       <div className="text-xs text-[#4b5b53]">{t('psHint')}</div>
       <label className="flex items-center justify-between gap-3 text-sm">{t('psKeep')}
         <select className="field !w-auto" value={days} onChange={(e) => { setDays(Number(e.target.value)); setSure(false); }}>

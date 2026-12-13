@@ -25,10 +25,11 @@ export function Home({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
   const s = sessionOf(conn.token);
   const rows = useLiveQuery(() => db.records.toArray(), []);
   const isAeo = s?.role === 'aeo';
+  const ro = !!s?.ro;
   const isTeacher = s?.role === 'teacher';
-  const usage = useUsage(conn, isAeo);
+  const usage = useUsage(conn, isAeo && !s?.guest);
   const [totpOn, setTotpOn] = useState(true);
-  useEffect(() => { if (isAeo) call<{ totp?: boolean }>(conn.url, { action: 'ping' }, 15000).then((p) => setTotpOn(!!p.totp)).catch(() => undefined); }, [isAeo, conn.url]);
+  useEffect(() => { if (isAeo && !ro) call<{ totp?: boolean }>(conn.url, { action: 'ping' }, 15000).then((p) => setTotpOn(!!p.totp)).catch(() => undefined); }, [isAeo, conn.url]);
 
   const today = localDay();
   const pendingReq = rows.filter((r) => r.table === 'StaffRequests' && !r.deleted && (r.data as { status?: string }).status === 'pending').length;
@@ -51,22 +52,22 @@ export function Home({ conn, go }: { conn: Conn; go: (p: Page) => void }) {
         <div className="text-lg font-bold">{isAeo ? t('welcomeAeo') : school ?? s?.emis}</div>
         {!isAeo && <div className="text-sm text-[#4b5b53]">{t('roleHead')} · {s?.emis}</div>}
       </div>
-      {isAeo && usage && usage.level !== 'ok' && (
+      {isAeo && !ro && usage && usage.level !== 'ok' && (
         <button className="card !bg-[#FFF7E6] !border-warn text-start" onClick={() => go('settings')}>
           <b className="text-warn">{gb(usage.used)} / {gb(usage.cap)} GB</b> <span className="text-sm">{usage.level === 'urgent' ? t('stUrgent') : t('stWarn')}</span>
         </button>
       )}
-      {isAeo && !totpOn && (
+      {isAeo && !ro && !s?.guest && !totpOn && (
         <button className="card !bg-[#FFF7E6] !border-warn text-start" onClick={() => go('settings')}>
           <b className="text-warn">{t('secure')}</b><span className="text-sm">{t('secureHint')}</span>
         </button>
       )}
-      <button className="rounded-2xl bg-brand text-white p-5 text-start flex flex-col gap-1 min-h-[132px]" onClick={() => go(isAeo ? 'enrol' : 'scan')}>
+      {!ro && <button className="rounded-2xl bg-brand text-white p-5 text-start flex flex-col gap-1 min-h-[132px]" onClick={() => go(isAeo ? 'enrol' : 'scan')}>
         <span className="text-4xl" aria-hidden>{isAeo ? '🧑‍💼' : '🙂'}</span>
         <span className="text-xl font-bold">{isAeo ? t('enrolFaces') : t('faceScan')}</span>
         <span className="text-sm opacity-90">{isAeo ? t('enrolHint') : `${t('today')}: ${line} ${t('here')}`}</span>
-      </button>
-      {GROUPS.filter((g) => !g.aeoOnly || isAeo).map((g) => ({ ...g, items: g.items.filter((m) => (m.page || !isAeo) && (!m.only || m.only === (isAeo ? 'aeo' : 'head'))) })).filter((g) => g.items.length).map((g) => (
+      </button>}
+      {GROUPS.filter((g) => !g.aeoOnly || (isAeo && !ro)).map((g) => ({ ...g, items: g.items.filter((m) => (m.page || !isAeo) && !(ro && (m.k === 'staffReqTile')) && (!m.only || m.only === (isAeo ? 'aeo' : 'head'))) })).filter((g) => g.items.length).map((g) => (
         <section key={g.title} className="flex flex-col gap-2">
           <h3 className="text-sm font-bold text-[#4b5b53] mt-1">{t(g.title)}</h3>
           <div className="grid grid-cols-2 gap-3">

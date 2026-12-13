@@ -103,15 +103,18 @@ export function LinkGate({ conn, children }: { conn: Conn; children: React.React
   const s = sessionOf(conn.token);
   const owner = s?.role === 'aeo' && !s.guest;
   const [totp, setTotp] = useState<boolean | null>(null);
+  // Test mode: the owner may skip linking the authenticator until this browser tab is closed.
+  const [skip, setSkip] = useState(() => { try { return sessionStorage.getItem('linkSkip') === '1'; } catch { return false; } });
   useEffect(() => {
     if (!owner || !conn.online) return;
     call<{ totp?: boolean }>(conn.url, { action: 'ping' }, 15000).then((p) => setTotp(!!p.totp)).catch(() => undefined);
   }, [owner, conn.url, conn.online, conn.token]);
-  if (owner && totp === false) return (
+  if (owner && totp === false && !skip) return (
     <div className="card">
       <b className="text-lg">{t('gateTitle')}</b>
       <div className="text-sm">{t('gateHint')}</div>
       <TotpSetup conn={conn} onLinked={() => setTotp(true)} />
+      <button className="btn-ghost" onClick={() => { try { sessionStorage.setItem('linkSkip', '1'); } catch { /* ignore */ } setSkip(true); }}>{t('gateSkip')}</button>
     </div>
   );
   return <>{children}</>;

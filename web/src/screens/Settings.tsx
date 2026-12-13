@@ -20,6 +20,7 @@ export function Settings({ conn }: { conn: Conn }) {
       {!guest && totpOn === false && <TotpSetup conn={conn} onLinked={() => setTotpOn(true)} />}
       {!guest && totpOn && <div className="text-sm text-brand">✓ {t('authLinked')}</div>}
       <PinMaker conn={conn} />
+      {!guest && <DmoCard conn={conn} />}
       {!guest && <AccountCard conn={conn} />}
       {!guest && <PhotoCleanup conn={conn} />}
     </div>
@@ -97,6 +98,38 @@ function AccountCard({ conn }: { conn: Conn }) {
       <button className="btn-ghost disabled:opacity-60" disabled={!conn.online} onClick={() => void save()}>{t('acSave')}</button>
       {ok && <div role="status" className="text-sm text-brand font-semibold">{t('acDone')}</div>}
       {err && <div role="alert" className="text-sm text-warn">{err}</div>}
+    </div>
+  );
+}
+
+/** The CMO gives the DMO a read-only login: a code (D01) and a PIN shown once. The DMO sees reports only. */
+function DmoCard({ conn }: { conn: Conn }) {
+  const { t } = useT();
+  const [name, setName] = useState(''), [made, setMade] = useState<{ code: string; pin: string } | null>(null), [err, setErr] = useState('');
+  const [list, setList] = useState<{ code: string; name: string; active: boolean }[]>([]);
+  const load = () => call<{ code: string; name: string; active: boolean }[]>(conn.url, { action: 'guest.list', token: conn.token }, 20000).then((r) => setList(r.filter((x) => x.code.startsWith('D')))).catch(() => undefined);
+  useEffect(() => { void load(); }, [conn.url]);
+  async function make() {
+    setErr(''); setMade(null);
+    if (!name.trim()) return setErr(t('gsName'));
+    try { const r = await call<{ code: string; pin: string }>(conn.url, { action: 'guest.issue', token: conn.token, name: name.trim(), viewer: true }, 60000); setMade(r); setName(''); void load(); }
+    catch (e) { setErr(conn.friendlyErr(e)); }
+  }
+  async function revoke(code: string) {
+    try { await call(conn.url, { action: 'guest.revoke', token: conn.token, code }, 20000); void load(); } catch (e) { setErr(conn.friendlyErr(e)); }
+  }
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-3">
+      <b>{t('dmoTitle')}</b>
+      <div className="text-sm text-[#4b5b53]">{t('dmoHint')}</div>
+      <input className="field" aria-label="DMO name" placeholder={t('dmoNamePh')} value={name} onChange={(e) => setName(e.target.value)} />
+      <button className="btn" onClick={() => void make()}>{t('dmoMake')}</button>
+      {made && <div className="card !bg-[#EEF7F1]"><div className="text-sm">{t('dmoNew')}</div><div className="text-xl font-bold tracking-wider select-all" dir="ltr">{made.code} · {made.pin}</div></div>}
+      {err && <div role="alert" className="text-sm text-warn font-semibold">{err}</div>}
+      {list.map((g) => (
+        <div key={g.code} className="flex items-center justify-between text-sm"><span dir="ltr">{g.code} · {g.name}{g.active ? '' : ' ✗'}</span>
+          {g.active && <button className="btn-ghost !min-h-[36px] !px-3" onClick={() => void revoke(g.code)}>{t('dmoRevoke')}</button>}</div>
+      ))}
     </div>
   );
 }

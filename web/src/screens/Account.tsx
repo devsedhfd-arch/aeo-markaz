@@ -9,14 +9,15 @@ import { versionProblem } from '../messages';
 import { useT, roleWords } from '../i18n';
 import { Conn } from '../conn';
 
-type RoleKey = 'head' | 'teacher' | 'aeo';
+type RoleKey = 'head' | 'teacher' | 'aeo' | 'dmo';
 
 export function LoginPage({ conn }: { conn: Conn }) {
   const { t, lang } = useT();
   const url = conn.url;
   const saved = store.getItem('role') ?? '';
-  const [role, setRole] = useState<RoleKey>((['head', 'teacher', 'aeo'].includes(saved) ? saved : 'head') as RoleKey);
+  const [role, setRole] = useState<RoleKey>((['head', 'teacher', 'aeo', 'dmo'].includes(saved) ? saved : 'head') as RoleKey);
   const [tid, setTid] = useState(store.getItem('tid') ?? '');
+  const [dcode, setDcode] = useState(store.getItem('dcode') ?? '');
   const [user, setUser] = useState(store.getItem('aeoUser') ?? ''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [code, setCode] = useState('');
   const [emis, setEmis] = useState(store.getItem('emis') ?? ''), [pin, setPin] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const [totpOn, setTotpOn] = useState(false), [setUp, setSetUp] = useState(true), [rec, setRec] = useState('');
@@ -41,6 +42,8 @@ export function LoginPage({ conn }: { conn: Conn }) {
         token = r.token; setRec(r.recoveryCode);
       } else if (role === 'aeo') {
         token = (await call<{ token: string }>(url, { action: 'auth.login', username: user.trim(), password: pw, ...(p.totp ? { code: code.trim() } : {}) })).token;
+      } else if (role === 'dmo') {
+        token = (await call<{ token: string }>(url, { action: 'auth.guestLogin', code: dcode.trim().toUpperCase(), pin: pin.trim() })).token;
       } else if (role === 'teacher') {
         token = (await call<{ token: string }>(url, { action: 'auth.teacherLogin', emis: emis.trim(), tid: tid.trim().toUpperCase(), pin: pin.trim() })).token;
       } else {
@@ -50,6 +53,7 @@ export function LoginPage({ conn }: { conn: Conn }) {
       if (role === 'head' || role === 'teacher') store.setItem('emis', emis.trim());
       if (role === 'teacher') store.setItem('tid', tid.trim().toUpperCase());
       if (role === 'aeo') store.setItem('aeoUser', user.trim());
+      if (role === 'dmo') store.setItem('dcode', dcode.trim().toUpperCase());
       if (role === 'aeo' && p.setUp === false) { setPendingRec(token); return; }
       await conn.saveAuth(url, token); setPw(''); setPw2(''); setCode(''); setPin('');
     } catch (e) { setMsg(conn.friendlyErr(e)); } finally { setBusy(false); }
@@ -71,10 +75,12 @@ export function LoginPage({ conn }: { conn: Conn }) {
         <select aria-label={t('signInAs')} className="field mt-1 w-full" value={role} onChange={(e) => pick(e.target.value as RoleKey)}>
           <option value="head">{t('roleHead')}</option><option value="teacher">{t('roleTeacher')}</option>
           <option value="aeo">{roleWords("CMO")}</option>
+          {import.meta.env.VITE_ROLE !== 'AEO' && <option value="dmo">{t('roleDmo')}</option>}
         </select>
       </label>
       {creating && <div className="text-sm text-[#4b5b53]">{t('createHint')}</div>}
       {(role === 'head' || role === 'teacher') && <input aria-label="School code" className="field" inputMode="numeric" autoComplete="username" placeholder={t('schoolCode')} value={emis} onChange={(e) => setEmis(e.target.value)} />}
+      {role === 'dmo' && <input aria-label="DMO code" className="field" autoCapitalize="characters" placeholder={t('dmoCode')} value={dcode} onChange={(e) => setDcode(e.target.value)} />}
       {role === 'teacher' && <input aria-label="Teacher code" className="field" autoCapitalize="characters" placeholder={t('teacherCode')} value={tid} onChange={(e) => setTid(e.target.value)} />}
       {role === 'aeo' ? (<>
         <input aria-label="Username" className="field" autoCapitalize="none" autoComplete="username" placeholder={t('username')} value={user} onChange={(e) => setUser(e.target.value)} />

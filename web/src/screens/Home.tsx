@@ -11,7 +11,7 @@ export type Page = 'home' | 'overview' | 'presence' | 'checkin' | 'scan' | 'enro
 interface Mod { k: Key; icon: string; page?: Page; only?: 'head' | 'aeo' }
 /** The school head's app comes first. A module with a page is live; the others show as Soon, to the head only, until they are built. The AEO sees live modules only. */
 const GROUPS: { title: Key; aeoOnly?: boolean; items: Mod[] }[] = [
-  { title: 'gAttendance', items: [{ k: 'presence', icon: '📋', page: 'presence' }, { k: 'overview', icon: '🏫', page: 'overview' }, { k: 'studentAtt', icon: '🧒', page: 'studentAtt' as Page }, { k: 'monthlyTile', icon: '🗓️', page: 'monthly' }, { k: 'teachersTile', icon: '👩‍🏫', page: 'staff', only: 'head' }, { k: 'staffReqTile', icon: '📬', page: 'staffReq', only: 'aeo' }] },
+  { title: 'gAttendance', items: [{ k: 'presence', icon: '📋', page: 'presence' }, { k: 'overview', icon: '🏫', page: 'overview' }, { k: 'studentAtt', icon: '🧒', page: 'studentAtt' as Page }, { k: 'monthlyTile', icon: '🗓️', page: 'monthly' }, { k: 'teachersTile', icon: '👩‍🏫', page: 'staff', only: 'head' }, { k: 'enrolFaces', icon: '🧑‍💼', page: 'enrol', only: 'head' }, { k: 'staffReqTile', icon: '📬', page: 'staffReq', only: 'aeo' }] },
   { title: 'gSchool', items: [{ k: 'timetable', icon: '🗓️' }, { k: 'diary', icon: '📓' }, { k: 'exTile', icon: '📝', page: 'tests', only: 'head' }, { k: 'stuTile', icon: '🧑‍🎓', page: 'students', only: 'head' }, { k: 'tlTile', icon: '🔑', page: 'tlogins', only: 'head' }, { k: 'studentReports', icon: '🎓' }] },
   { title: 'gMoney', items: [{ k: 'finance', icon: '💰', page: 'finance' }, { k: 'bills', icon: '💡' }] },
   { title: 'gTalk', items: [{ k: 'whatsapp', icon: '💬' }, { k: 'parents', icon: '👪' }, { k: 'teacherPortal', icon: '👩‍🏫' }] },
